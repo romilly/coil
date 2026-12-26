@@ -10,9 +10,10 @@ from coil.ports.program_runner import ProgramRunner
 SOURCE_FOLDER = Path(__file__).parent.parent
 COMPILER = SOURCE_FOLDER / "compiler.clj"
 RUNTIME = SOURCE_FOLDER / "runtime"
-RUNTIME_FILES = ["start.s", "print_integer.s", "console_qemu.s"]
+RUNTIME_FILES = ["start.s", "print_value.s", "console_qemu.s"]
 
-ASSEMBLE = ["riscv64-unknown-elf-as", "-march=rv32imac", "-mabi=ilp32"]
+PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
+ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR, "-I", str(RUNTIME)]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv", "-T", str(RUNTIME / "qemu.ld")]
 MACHINE = ["-machine", "virt", "-bios", "none"]
 # Connect the emulated UART to standard input and output, and nothing else.

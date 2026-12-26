@@ -9,6 +9,7 @@ SECTIONS
     /* RAM begins here, and QEMU starts running at its first word. */
     . = 0x80000000;
     .text : { *(.text.start) *(.text) }
+    .rodata : { *(.rodata) }
     .data : { *(.data) }
     .bss : { *(.bss) }
 

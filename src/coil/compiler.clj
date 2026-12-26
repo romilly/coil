@@ -113,9 +113,37 @@
     (= (first word) plus) (digits-to-positive (rest word))
     true (digits-to-positive word)))
 
+; Quoting true, false or nil does not make a symbol, so compare characters.
+(def true-word '(116 114 117 101))
+(def false-word '(102 97 108 115 101))
+(def nil-word '(110 105 108))
+
+(defn sign? [code]
+  (if (= code plus)
+    true
+    (= code minus)))
+
+(defn starts-with-digit? [word]
+  (if (empty? word)
+    false
+    (digit? (first word))))
+
+(defn integer-word? [word]
+  (if (sign? (first word))
+    (starts-with-digit? (rest word))
+    (starts-with-digit? word)))
+
+(defn word-value [word]
+  (cond
+    (= word true-word) true
+    (= word false-word) false
+    (= word nil-word) nil
+    (integer-word? word) (word-to-integer word)
+    true (characters-to-symbol word)))
+
 (defn read-expression [characters]
   (let [word (read-word characters)]
-    (list (word-to-integer (first word)) (remaining word))))
+    (list (word-value (first word)) (remaining word))))
 
 (defn read-expressions [characters]
   (let [characters (skip-spaces characters)]
@@ -137,12 +165,30 @@
 (defn write-symbol [name]
   (write-characters (symbol-to-characters name)))
 
+; Like the reader, this works on the negative of the number.
+(defn digits-of [negative]
+  (let [last-digit (- zero (rem negative 10))
+        others     (quot negative 10)]
+    (if (= others 0)
+      (list last-digit)
+      (concat (digits-of others) (list last-digit)))))
+
+(defn integer-to-characters [number]
+  (if (< number 0)
+    (cons minus (digits-of number))
+    (digits-of (- number))))
+
+(defn write-operand [operand]
+  (if (integer? operand)
+    (write-characters (integer-to-characters operand))
+    (write-symbol operand)))
+
 (defn write-operands [operands separator]
   (if (empty? operands)
     nil
     (do
       (write-character separator)
-      (write-symbol (first operands))
+      (write-operand (first operands))
       (write-operands (rest operands) comma))))
 
 (defn write-instruction [instruction]
@@ -171,27 +217,19 @@
 ; The compiled form of an expression is a list of instructions, which leave
 ; the value of the expression in a0.
 
-; This too works on the negative of the number.
-(defn digits-of [negative]
-  (let [last-digit (- zero (rem negative 10))
-        others     (quot negative 10)]
-    (if (= others 0)
-      (list last-digit)
-      (concat (digits-of others) (list last-digit)))))
-
-(defn integer-to-characters [number]
-  (if (< number 0)
-    (cons minus (digits-of number))
-    (digits-of (- number))))
-
 ; The assembler works out the tagged form: twice the number, plus 1.
 (defn compile-integer [number]
   (let [tagged (concat (integer-to-characters number)
                        (symbol-to-characters '*2+1))]
     (list (list 'li 'a0 (characters-to-symbol tagged)))))
 
+; These are the words that represent false, nil and true.
 (defn compile-expression [expression]
-  (compile-integer expression))
+  (cond
+    (integer? expression) (compile-integer expression)
+    (= expression false) '((li a0 0))
+    (= expression nil) '((li a0 8))
+    (= expression true) '((li a0 16))))
 
 (defn compile-each [expressions]
   (if (empty? expressions)

@@ -10,5 +10,5 @@ start:
 # print_last_value: print the value in a0, then stop.
         .globl print_last_value
 print_last_value:
-        call    print_integer
+        call    print_value
         j       stop
