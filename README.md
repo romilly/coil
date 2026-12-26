@@ -4,7 +4,7 @@ COIL (Compiler Oriented Interpretive Language) is a small functional language wi
 
 The project is educational: a student should be able to read all of it. When readability and speed conflict, readability wins.
 
-**Status:** just started. The first milestone is an interpreter in Python. See the [project brief](plan/PROJECT_BRIEF.md) for the design and milestones.
+**Status:** the Python interpreter (`src/coil`) is working. The compiler is next. See the [project brief](plan/PROJECT_BRIEF.md) for the design and milestones.
 
 ## Development
 
