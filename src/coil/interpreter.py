@@ -8,19 +8,21 @@ from coil.reader import Expression, Symbol, read_program
 SMALLEST_INTEGER = -(2**30)
 INTEGER_COUNT = 2**31
 
+type Value = int | bool
+
 
 class Interpreter:
     """Remembers global names from one run to the next, which suits a notebook."""
 
     def __init__(self) -> None:
-        self.global_values: dict[str, int] = {}
+        self.global_values: dict[str, Value] = {}
 
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
         values = [self.evaluate(expression) for expression in read_program(source)]
         return str(values[-1])
 
-    def evaluate(self, expression: Expression) -> int:
+    def evaluate(self, expression: Expression) -> Value:
         match expression:
             case int():
                 return expression
@@ -35,13 +37,13 @@ class Interpreter:
             case _:
                 raise ValueError(f"Cannot evaluate {expression}")
 
-    def define(self, name: str, expression: Expression) -> int:
+    def define(self, name: str, expression: Expression) -> Value:
         self.global_values[name] = self.evaluate(expression)
         return self.global_values[name]
 
     def choose(
         self, test: Expression, when_true: Expression, when_false: Expression
-    ) -> int:
+    ) -> Value:
         # Only false counts as false. Python would also treat 0 as false.
         chosen = when_false if self.evaluate(test) is False else when_true
         return self.evaluate(chosen)
