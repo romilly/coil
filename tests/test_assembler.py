@@ -54,3 +54,55 @@ def assemble(assembly: str) -> str:
 def test_instruction_has_the_right_code(instruction: str) -> None:
     line = f"{instruction}\n"
     assert_that(assemble(line), equal_to(assemble_with_gnu(line, ADDRESS)))
+
+
+FILLER = "ret\n" * 1000
+
+
+@pytest.mark.parametrize(
+    "assembly",
+    [
+        "L1:\nj L1\n",
+        "j L1\nret\nL1:\n",
+        "ret\nL1:\nret\nbeqz t0,L1\n",
+        "beqz a0,L1\nret\nL1:\nret\n",
+        f"L1:\n{FILLER}beqz t0,L1\nj L1\n",
+        f"beqz t0,L1\nj L1\n{FILLER}L1:\n",
+        # These are the furthest that a branch and a jump can reach.
+        "beqz t0,L1\n" + "ret\n" * 1022 + "L1:\n",
+        "L1:\n" + "ret\n" * 1024 + "beqz t0,L1\n",
+        f".equ far,{ADDRESS + 2**20 - 2}\nj far\n",
+        f".equ far,{ADDRESS - 2**20}\nj far\n",
+        "ret\nprogram:\nret\ncall program\n",
+        "call program\nret\nprogram:\n",
+        # The lower 12 bits of the distance are signed, so try both sides of 2048.
+        f".equ far,{ADDRESS + 2047}\ncall far\n",
+        f".equ far,{ADDRESS + 2048}\ncall far\n",
+        ".equ stop,268435456\ncall stop\n",
+        '.data\n.balign 4\n"global:x":\n.word 32\n',
+        'la a1,"global:empty?"\nret\n.data\n"global:empty?":\n.word 32\n',
+        '"global:->x,(y)*":\nla a0,"global:->x,(y)*"\n',
+        ".equ add_value,536871174\n.word add_value\n",
+        ".globl program\nprogram:\n.word program\n",
+        # Later labels depend on the size of everything before them.
+        "li a0,5*2+1\nli a0,5000*2+1\ncall L1\nla a0,L1\nL1:\nj L1\n",
+    ],
+)
+def test_reference_has_the_right_code(assembly: str) -> None:
+    assert_that(assemble(assembly), equal_to(assemble_with_gnu(assembly, ADDRESS)))
+
+
+@pytest.mark.parametrize(
+    "assembly",
+    [
+        "xor a0,a0,a0\n",
+        "addi a0,a0,2048\n",
+        "sw a0,-2049(sp)\n",
+        "mv a0,q9\n",
+        "j nowhere\n",
+        f".equ far,{ADDRESS + 4096}\nbeqz t0,far\n",
+        f".equ far,{ADDRESS + 2**20}\nj far\n",
+    ],
+)
+def test_mistake_is_an_error(assembly: str) -> None:
+    assert_that(assemble(assembly), equal_to("error"))
