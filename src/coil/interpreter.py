@@ -1,11 +1,12 @@
 """The COIL interpreter, which doubles as the executable specification."""
 
-import operator
 from collections.abc import Callable
 
 from coil.reader import Expression, Symbol, read
 
-PRIMITIVES: dict[str, Callable[[int, int], int]] = {"+": operator.add}
+# One bit of each 32-bit word is a tag, which leaves 31 bits for the number.
+SMALLEST_INTEGER = -(2**30)
+INTEGER_COUNT = 2**31
 
 
 class Interpreter:
@@ -22,3 +23,15 @@ def evaluate(expression: Expression) -> int:
             return PRIMITIVES[name](evaluate(left), evaluate(right))
         case _:
             raise ValueError(f"Cannot evaluate {expression}")
+
+
+def add(left: int, right: int) -> int:
+    return wrap(left + right)
+
+
+def wrap(number: int) -> int:
+    """Wrap as compiled code does, where Python integers would keep growing."""
+    return (number - SMALLEST_INTEGER) % INTEGER_COUNT + SMALLEST_INTEGER
+
+
+PRIMITIVES: dict[str, Callable[[int, int], int]] = {"+": add}

@@ -14,3 +14,7 @@ def test_integer_evaluates_to_itself() -> None:
 
 def test_addition_of_two_integers() -> None:
     assert_that(Interpreter().run("(+ 1 2)"), equal_to("3"))
+
+
+def test_addition_wraps_past_the_largest_integer() -> None:
+    assert_that(Interpreter().run("(+ 1073741823 1)"), equal_to("-1073741824"))
