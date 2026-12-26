@@ -98,3 +98,7 @@ def test_smaller_integer_is_less_than_a_larger_one() -> None:
 
 def test_let_names_can_use_earlier_ones() -> None:
     assert_that(Interpreter().run("(let [x 1 y (+ x 1)] (+ x y))"), equal_to("3"))
+
+
+def test_cond_uses_the_first_true_test() -> None:
+    assert_that(Interpreter().run("(cond false 1 (= 2 2) 2 true 3)"), equal_to("2"))
