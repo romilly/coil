@@ -286,3 +286,15 @@ def test_concat_joins_lists(source: str, expected: str) -> None:
 )
 def test_empty_list_is_recognised(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(seq? '(1))", "true"),
+        ("(seq? '())", "true"),
+        ("(seq? 5)", "false"),
+    ],
+)
+def test_list_is_a_seq(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

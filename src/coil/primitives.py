@@ -72,6 +72,10 @@ def is_empty(items: Items) -> bool:
     return len(items) == 0
 
 
+def is_list(value: Value) -> bool:
+    return isinstance(value, tuple)
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -98,4 +102,5 @@ PRIMITIVES: Names = {
     "list": Primitive(make_list),
     "concat": Primitive(concat),
     "empty?": Primitive(is_empty),
+    "seq?": Primitive(is_list),
 }
