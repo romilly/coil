@@ -317,7 +317,9 @@
     (- subtract)
     (* multiply)
     (quot quotient)
-    (rem remainder)))
+    (rem remainder)
+    (< is_less)
+    (= equal)))
 
 ; Find the entry for a name in a table like the one above, or nil.
 (defn look-up [name table]

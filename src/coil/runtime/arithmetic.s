@@ -1,4 +1,4 @@
-# Arithmetic on tagged integers. The word for the number n is 2n + 1.
+# Arithmetic and comparison. The word for the number n is 2n + 1.
 #
 # Each routine finds its arguments on the stack, with the last one on top,
 # and their count in a0. It removes them and returns its result in a0.
@@ -100,3 +100,37 @@ tag_integer:
         slli    a0, a0, 1
         addi    a0, a0, 1
         ret
+
+# is_less: look at the numbers from last to first, comparing each one with the
+# number after it. Tagging does not change their order.
+        .globl is_less
+is_less:
+        beqz    a0, stop_with_error
+        li      a1, TRUE                # the result, unless a pair disagrees
+        pop_integer a2                  # the number after
+is_less_next:
+        addi    a0, a0, -1
+        beqz    a0, return_a1
+        pop_integer t0
+        blt     t0, a2, is_less_in_order
+        li      a1, FALSE
+is_less_in_order:
+        mv      a2, t0
+        j       is_less_next
+
+# equal: the values may be of any kind. Two values are equal if their words
+# are the same. Lists with items will need more than this.
+        .globl equal
+equal:
+        beqz    a0, stop_with_error
+        li      a1, TRUE                # the result, unless a value differs
+        lw      a2, 0(sp)               # the last value
+        addi    sp, sp, 4
+equal_next:
+        addi    a0, a0, -1
+        beqz    a0, return_a1
+        lw      t0, 0(sp)
+        addi    sp, sp, 4
+        beq     t0, a2, equal_next
+        li      a1, FALSE
+        j       equal_next
