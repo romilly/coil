@@ -50,3 +50,7 @@ def test_function_uses_its_argument() -> None:
 
 def test_function_remembers_the_names_around_it() -> None:
     assert_that(Interpreter().run("(((fn [x] (fn [y] (+ x y))) 1) 2)"), equal_to("3"))
+
+
+def test_defn_defines_a_function() -> None:
+    assert_that(Interpreter().run("(defn increment [x] (+ x 1)) (increment 5)"), equal_to("6"))

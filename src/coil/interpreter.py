@@ -49,6 +49,9 @@ class Interpreter:
                 return self.look_up(name, local_names)
             case [Symbol("def"), Symbol(name), value]:
                 return self.define(name, value, local_names)
+            case [Symbol("defn"), Symbol(name), parameters, body]:
+                function = [Symbol("fn"), parameters, body]
+                return self.define(name, function, local_names)
             case [Symbol("fn"), [*parameters], body]:
                 names = [name_of(parameter) for parameter in parameters]
                 return Function(names, body, local_names)
