@@ -23,6 +23,7 @@ class Function:
 
     parameters: list[str]
     body: Expression
+    names_around_it: "Names"
 
 
 type Value = int | bool | Primitive | Function
@@ -49,7 +50,8 @@ class Interpreter:
             case [Symbol("def"), Symbol(name), value]:
                 return self.define(name, value, local_names)
             case [Symbol("fn"), [*parameters], body]:
-                return Function([name_of(parameter) for parameter in parameters], body)
+                names = [name_of(parameter) for parameter in parameters]
+                return Function(names, body, local_names)
             case [Symbol("if"), test, when_true, when_false]:
                 chosen = self.choose(test, when_true, when_false, local_names)
                 return self.evaluate(chosen, local_names)
@@ -85,8 +87,9 @@ class Interpreter:
         match callee:
             case Primitive(operation):
                 return operation(*arguments)
-            case Function(parameters, body):
-                return self.evaluate(body, dict(zip(parameters, arguments, strict=True)))
+            case Function(parameters, body, names_around_it):
+                own_names = dict(zip(parameters, arguments, strict=True))
+                return self.evaluate(body, names_around_it | own_names)
             case _:
                 raise ValueError(f"Not a function: {callee}")
 
