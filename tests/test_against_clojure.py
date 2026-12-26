@@ -10,7 +10,7 @@ from hamcrest import assert_that, equal_to
 
 from coil.adapters.qemu_runner import COMPILER
 from coil.interpreter import Interpreter
-from tests.shared_programs import COMPILED_SO_FAR, RUNS
+from tests.shared_programs import PROGRAMS, RUNS, UNREADABLE
 
 RUNNER = Path(__file__).parent / "run_programs.clj"
 
@@ -37,7 +37,10 @@ KNOWN_DIFFERENCES: dict[str, str] = {
 
 
 # The compiler is a COIL program too. Its input is the program to compile.
-COMPILER_RUNS = [(COMPILER.read_text(), source) for source in COMPILED_SO_FAR]
+# Loading it takes Clojure a while, so compile all the readable programs as one.
+READABLE = "\n".join(source for source in PROGRAMS if source not in UNREADABLE)
+TO_COMPILE = [READABLE, *UNREADABLE]
+COMPILER_RUNS = [(COMPILER.read_text(), source) for source in TO_COMPILE]
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +69,7 @@ def test_clojure_agrees(
     assert_that(clojure_output[source, input_text], equal_to(expected))
 
 
-@pytest.mark.parametrize("source", COMPILED_SO_FAR)
+@pytest.mark.parametrize("source", TO_COMPILE, ids=["readable", *UNREADABLE])
 def test_compiler_writes_the_same_assembly_under_clojure(
     source: str, clojure_output: dict[tuple[str, str], str]
 ) -> None:

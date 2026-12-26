@@ -36,7 +36,8 @@ EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
 
 class QemuRunner(ProgramRunner):
-    def __init__(self) -> None:
+    def __init__(self, stack_size: str = "1M") -> None:
+        self.stack_size = stack_size
         self.runtime_folder = TemporaryDirectory()
         folder = Path(self.runtime_folder.name)
         self.runtime = [assemble(RUNTIME / name, folder) for name in RUNTIME_FILES]
@@ -48,22 +49,23 @@ class QemuRunner(ProgramRunner):
             # The compiler could not read the program.
             return "error"
         with TemporaryDirectory() as folder:
-            program = build(assembly, self.runtime, Path(folder))
+            program = self.build(assembly, Path(folder))
             return run_tool([*EMULATE, "-kernel", str(program)], input_text)
+
+    def build(self, assembly: str, folder: Path) -> Path:
+        """Assemble the program and link it with the runtime."""
+        source = folder / "program.s"
+        source.write_text(assembly)
+        program = folder / "program.elf"
+        stack = f"--defsym=STACK_SIZE={self.stack_size}"
+        objects = [assemble(source, folder), *self.runtime]
+        run_tool([*LINK, stack, *objects, "-o", str(program)])
+        return program
 
 
 def compile_to_assembly(source: str) -> str:
     """If the compiler cannot read the program, raise an exception that says why."""
     return Interpreter().run_unguarded(COMPILER.read_text(), source)
-
-
-def build(assembly: str, runtime: list[str], folder: Path) -> Path:
-    """Assemble the program and link it with the runtime."""
-    program_source = folder / "program.s"
-    program_source.write_text(assembly)
-    program = folder / "program.elf"
-    run_tool([*LINK, assemble(program_source, folder), *runtime, "-o", str(program)])
-    return program
 
 
 def assemble(source: Path, folder: Path) -> str:

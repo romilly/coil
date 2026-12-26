@@ -416,3 +416,6 @@ COMPILED_SO_FAR = [
     "(write-character true)",
     "(do (write-character 65) (write-character 66))",
 ]
+
+# The programs that cannot even be read, because of a mistake.
+UNREADABLE = ["1073741824", "-1073741825", "1_000", "010", "(+ 1 2", ")"]

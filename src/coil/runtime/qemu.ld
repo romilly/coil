@@ -2,7 +2,7 @@
 
 ENTRY(start)
 
-STACK_SIZE = 16M;
+STACK_SIZE = DEFINED(STACK_SIZE) ? STACK_SIZE : 1M;
 /* The runtime needs some stack of its own after a function is called. */
 STACK_RESERVE = 64K;
 HEAP_SIZE = 64M;
