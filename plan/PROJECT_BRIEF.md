@@ -197,7 +197,8 @@ The output is whatever the program writes. A program that writes nothing prints 
 4. **Self-compilation under QEMU:** assembly A equals assembly B. This comes before the garbage collector, to give the collector a large, real program to work on. If memory runs out, build the collector first.
 5. **Garbage collector:** passes all tests while collecting on every allocation.
 6. **Pico Plus 2 W:** run on a RISC-V core, use the console in SRAM, pass the shared tests, and compile the compiler with the same result as on the PC.
-7. **Stand-alone:** an assembler written in the language, and compilation on the Pico itself.
+7. **Stand-alone:** an assembler written in the language, and compilation on the Pico itself. At first the assembler handles only what the compiler writes, and the runtime is still built on the PC.
+8. **Self-sufficient:** the runtime is assembled by COIL too, so that the PC's tools are no longer needed.
 
 ## Open questions
 
