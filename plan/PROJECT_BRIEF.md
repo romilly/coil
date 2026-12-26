@@ -154,7 +154,8 @@ This sketch shows the intended style:
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
 - Use the UART for the console, through a debug probe. Do not write a USB stack.
 - QEMU's generic RISC-V board has a different UART from the Pico, so each has its own small console file.
-- A UART has no end of file, so source text needs an end-of-input marker. The marker is still to be chosen.
+- A UART has no end of file, so character code 4, "end of transmission", marks the end of the input.
+- Every call to a function written in COIL checks that there is stack left. Running out is an error.
 
 ## Main risks
 
@@ -179,15 +180,14 @@ The output is whatever the program writes. A program that writes nothing prints 
 1. **Interpreter:** passes the shared tests.
 2. **Walking skeleton:** compile a program that is a single integer, run it under QEMU, and check the printed result.
 3. **Grow the compiler:** arithmetic, `if`, `let`, functions, tail calls, closures, lists.
-4. **Garbage collector:** passes all tests while collecting on every allocation.
-5. **Self-compilation under QEMU:** assembly A equals assembly B.
+4. **Self-compilation under QEMU:** assembly A equals assembly B. This comes before the garbage collector, to give the collector a large, real program to work on. If memory runs out, build the collector first.
+5. **Garbage collector:** passes all tests while collecting on every allocation.
 6. **Pico 2:** boot on a RISC-V core, use the UART, pass the shared tests.
 7. **Stand-alone:** an assembler written in the language, and compilation on the Pico itself.
 
 ## Open questions
 
 1. **Types.** The first version is dynamically typed. Whether to add static types later is deferred.
-2. **Small details.** The end-of-input marker.
 
 ## Environment
 
