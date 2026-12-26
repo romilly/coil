@@ -34,7 +34,10 @@ class Interpreter:
     """Remembers global names from one run to the next, which suits a notebook."""
 
     def __init__(self) -> None:
-        self.global_names: Names = {"+": Primitive(add)}
+        self.global_names: Names = {
+            "+": Primitive(add),
+            "=": Primitive(equal),
+        }
 
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
@@ -113,6 +116,10 @@ def to_text(value: Value) -> str:
 
 def add(left: int, right: int) -> int:
     return wrap(left + right)
+
+
+def equal(left: Value, right: Value) -> bool:
+    return left == right
 
 
 def wrap(number: int) -> int:

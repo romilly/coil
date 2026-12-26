@@ -54,3 +54,7 @@ def test_function_remembers_the_names_around_it() -> None:
 
 def test_defn_defines_a_function() -> None:
     assert_that(Interpreter().run("(defn increment [x] (+ x 1)) (increment 5)"), equal_to("6"))
+
+
+def test_equal_integers_are_equal() -> None:
+    assert_that(Interpreter().run("(= 2 2)"), equal_to("true"))
