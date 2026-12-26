@@ -151,3 +151,18 @@ def test_arithmetic_on_true_is_an_error() -> None:
 )
 def test_arithmetic_takes_any_number_of_arguments(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(< 1)", "true"),
+        ("(< 1 2 3)", "true"),
+        ("(< 1 3 2)", "false"),
+        ("(= 1)", "true"),
+        ("(= 2 2 2)", "true"),
+        ("(= 2 2 3)", "false"),
+    ],
+)
+def test_comparisons_take_any_number_of_arguments(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

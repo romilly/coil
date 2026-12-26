@@ -1,6 +1,7 @@
 """The functions that the runtime provides."""
 
 from collections.abc import Callable
+from itertools import pairwise
 from math import prod
 
 from coil.integers import wrap
@@ -31,11 +32,16 @@ def remainder(left: int, right: int) -> int:
     return -size if left < 0 else size
 
 
-def is_less(left: int, right: int) -> bool:
-    return left < right
+def is_less(first: int, *others: int) -> bool:
+    """Say whether each number is less than the next one."""
+    return all(left < right for left, right in pairwise((first, *others)))
 
 
-def equal(left: Value, right: Value) -> bool:
+def equal(first: Value, *others: Value) -> bool:
+    return all(is_same(first, other) for other in others)
+
+
+def is_same(left: Value, right: Value) -> bool:
     # Python treats True as 1 and False as 0, so compare the types as well.
     return type(left) is type(right) and left == right
 
