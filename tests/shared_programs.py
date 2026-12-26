@@ -200,3 +200,6 @@ PROGRAMS_WITH_INPUT: dict[tuple[str, str], str] = {
 RUNS: dict[tuple[str, str], str] = {
     (source, ""): expected for source, expected in PROGRAMS.items()
 } | PROGRAMS_WITH_INPUT
+
+# The programs that the compiler can handle so far.
+COMPILED_SO_FAR = ["42", "+5", "-1073741824"]

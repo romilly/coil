@@ -4,10 +4,7 @@ import pytest
 from hamcrest import assert_that, equal_to
 
 from coil.adapters.qemu_runner import QemuRunner
-from tests.shared_programs import PROGRAMS
-
-# The shared programs that the compiler can handle so far.
-COMPILED_SO_FAR = ["42", "+5", "-1073741824"]
+from tests.shared_programs import COMPILED_SO_FAR, PROGRAMS
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"

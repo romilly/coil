@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from tests.shared_programs import RUNS
+from coil.adapters.qemu_runner import COMPILER, compile_to_assembly
+from tests.shared_programs import COMPILED_SO_FAR, RUNS
 
 RUNNER = Path(__file__).parent / "run_programs.clj"
 
@@ -30,21 +31,26 @@ KNOWN_DIFFERENCES: dict[str, str] = {
 }
 
 
+# The compiler is a COIL program too. Its input is the program to compile.
+COMPILER_RUNS = [(COMPILER.read_text(), source) for source in COMPILED_SO_FAR]
+
+
 @pytest.fixture(scope="module")
 def clojure_output() -> dict[tuple[str, str], str]:
-    """Run all the programs at once, because Clojure is slow to start."""
+    """Run everything at once, because Clojure is slow to start."""
     if shutil.which("clojure") is None:
         pytest.skip("Clojure is not installed")
+    runs = [*RUNS, *COMPILER_RUNS]
     result = subprocess.run(
         ["clojure", str(RUNNER)],
-        input="".join(json.dumps(run) + "\n" for run in RUNS),
+        input="".join(json.dumps(run) + "\n" for run in runs),
         capture_output=True,
         text=True,
         check=True,
         timeout=60,
     )
     outputs = [json.loads(line) for line in result.stdout.splitlines()]
-    return dict(zip(RUNS, outputs, strict=True))
+    return dict(zip(runs, outputs, strict=True))
 
 
 @pytest.mark.parametrize(("source", "input_text"), RUNS)
@@ -53,3 +59,11 @@ def test_clojure_agrees(
 ) -> None:
     expected = KNOWN_DIFFERENCES.get(source, RUNS[source, input_text])
     assert_that(clojure_output[source, input_text], equal_to(expected))
+
+
+@pytest.mark.parametrize("source", COMPILED_SO_FAR)
+def test_compiler_writes_the_same_assembly_under_clojure(
+    source: str, clojure_output: dict[tuple[str, str], str]
+) -> None:
+    assembly = clojure_output[COMPILER.read_text(), source]
+    assert_that(assembly, equal_to(compile_to_assembly(source)))
