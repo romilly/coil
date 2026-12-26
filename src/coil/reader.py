@@ -32,6 +32,14 @@ def read_program(source: str) -> list[Expression]:
     return expressions
 
 
+def is_unfinished(source: str) -> bool:
+    """Say whether more text could complete the last expression."""
+    tokens = split_into_tokens(source)
+    opened = sum(token in CLOSING_BRACKETS for token in tokens)
+    closed = sum(token in CLOSING_BRACKETS.values() for token in tokens)
+    return opened > closed or tokens[-1:] == ["'"]
+
+
 def split_into_tokens(source: str) -> list[str]:
     source = COMMENT.sub("", source).replace(",", " ")
     for mark in "()[]'":
