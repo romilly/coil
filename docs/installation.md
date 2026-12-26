@@ -10,7 +10,7 @@ source venv/bin/activate
 pip install git+https://github.com/romilly/coil.git
 ```
 
-This is enough to run programs with the interpreter, and to see the assembly that the compiler writes.
+This is enough to use [the REPL](repl.md), and to see the assembly that the compiler writes.
 
 ## Add the tools you need
 
@@ -27,6 +27,10 @@ sudo apt install qemu-system-misc binutils-riscv64-unknown-elf
 ```
 
 ## Check that it works
+
+Start the REPL with `python -m coil`, and type `(+ 1 2)`. COIL should answer `3`. Press Ctrl-D to leave.
+
+You can also run programs from Python:
 
 ```python
 from coil.interpreter import Interpreter

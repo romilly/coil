@@ -205,6 +205,12 @@ The assembler and the runtime were made to meet in the middle, so that both stay
 - Normal builds on the PC still use the GNU assembler, because it is faster.
 - A first copy of the compiler and the assembler, already built, will always be needed to start from. The debugger is still needed to load programs.
 
+### The REPL on the PC
+
+- `python -m coil` starts a REPL that uses the Python interpreter, so that beginners can get to know the language. It needs only Python.
+- It explains mistakes. Compiled programs, and the interpreter's `run`, still print only `error`.
+- It is separate from the stand-alone REPL below, which would run on the board.
+
 ### Later ideas
 
 - **A stand-alone REPL.** Add primitives for I2C, and use an I2C keyboard and display, so that the board needs no computer.

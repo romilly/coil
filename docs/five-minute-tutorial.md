@@ -10,6 +10,8 @@ sudo apt install qemu-system-misc binutils-riscv64-unknown-elf
 
 ## Add up a list
 
+This time you will use COIL from Python, because the compiler is not part of the prompt. Start `python`, or open a Jupyter notebook, and type:
+
 ```python
 from coil.interpreter import Interpreter
 

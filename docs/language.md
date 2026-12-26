@@ -2,7 +2,7 @@
 
 COIL is a small subset of [Clojure](https://clojure.org), with a few additions. [Differences from Clojure](differences-from-clojure.md) lists where the two disagree.
 
-In the examples, `; =>` shows the output.
+In the examples, `; =>` shows the output. You can try them in [the REPL](repl.md).
 
 ## Programs and output
 
@@ -168,7 +168,7 @@ These are errors:
 
 A program that cannot be read does not run at all. Other mistakes matter only if the program reaches them.
 
-To find out what went wrong, use the interpreter's `run_unguarded` in place of `run`. It raises a Python exception that explains the mistake.
+To find out what went wrong, try the program in [the REPL](repl.md), which explains mistakes. From Python, use the interpreter's `run_unguarded` in place of `run`. It raises an exception that explains the mistake.
 
 ---
 

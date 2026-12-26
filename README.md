@@ -8,7 +8,8 @@ COIL is a small functional language that looks like Clojure. Its compiler and it
 
 ## Get started
 
-- [Two Minute Tutorial](https://romilly.github.io/coil/two-minute-tutorial): run some small programs. You need only Python.
+- [Two Minute Tutorial](https://romilly.github.io/coil/two-minute-tutorial): try COIL at its own prompt. You need only Python.
+- [First steps in COIL](https://romilly.github.io/coil/first-steps): learn the language in about ten minutes.
 - [Five Minute Tutorial](https://romilly.github.io/coil/five-minute-tutorial): compile a program, and run it on an emulated processor.
 - [Run COIL on a Pico Plus 2 W](https://romilly.github.io/coil/run-on-a-pico)
 

@@ -38,7 +38,7 @@ The Pico Plus 2 W has no header pins fitted, so connecting a serial port would m
 
 ## Errors that only say "error"
 
-A compiled program that goes wrong prints `error` and stops. Longer messages would need more code in the runtime. The interpreter can explain the mistake: see [the language](language.md#errors).
+A compiled program that goes wrong prints `error` and stops. Longer messages would need more code in the runtime. [The REPL](repl.md#mistakes) can explain the mistake, because it uses the Python interpreter.
 
 ## More detail
 

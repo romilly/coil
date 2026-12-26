@@ -27,6 +27,7 @@ Tests are skipped if they need something that you do not have: QEMU, the RISC-V 
 | Tests | What they check |
 |---|---|
 | `test_shared_programs.py` | small programs, in the interpreter |
+| `test_repl.py` | the REPL, using a stand-in for the keyboard and screen |
 | `test_compiled_under_qemu.py` | the same programs, compiled |
 | `test_compiled_on_pico.py` | the same programs on the board, and building programs there |
 | `test_against_clojure.py` | that Clojure agrees |
@@ -52,6 +53,7 @@ pyright src tests
 | `src/coil/assembler.clj` | the assembler |
 | `src/coil/printer.clj` | prints a program's last value |
 | `src/coil/interpreter.py` | the interpreter, with `reader.py`, `primitives.py` and `values.py` |
+| `src/coil/repl.py` | the REPL |
 | `src/coil/runtime/` | the runtime, in assembly, and the linker scripts |
 | `src/coil/adapters/` | builds programs, and runs them under QEMU and on the Pico |
 | `tests/shared_programs.py` | the small programs, with the output they must give |
@@ -70,7 +72,7 @@ pyright src tests
 
 ## The documentation
 
-These pages are in `docs/`, and GitHub Pages publishes them from the `main` branch. The tests run their examples. A block of `text` after a Python example is its expected output, and so is anything after `; =>` in a COIL example.
+These pages are in `docs/`, and GitHub Pages publishes them from the `main` branch. The tests run their examples. A block of `text` after a Python example is its expected output, and so is anything after `; =>` in a COIL example. A block that begins with `coil>` is typed into the REPL, and must look exactly the same.
 
 ---
 

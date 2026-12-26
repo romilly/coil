@@ -6,7 +6,8 @@ COIL is a small functional language with a compiler that you can read from begin
 
 ## Tutorials
 
-- [Two Minute Tutorial](two-minute-tutorial.md): install COIL and run some small programs.
+- [Two Minute Tutorial](two-minute-tutorial.md): install COIL and try it out.
+- [First steps in COIL](first-steps.md): learn the main ideas of the language, in about ten minutes.
 - [Five Minute Tutorial](five-minute-tutorial.md): compile a program, and run it on an emulated processor.
 
 ## How-to guides
@@ -17,6 +18,7 @@ COIL is a small functional language with a compiler that you can read from begin
 
 ## Reference
 
+- [The REPL](repl.md)
 - [The language](language.md)
 - [Differences from Clojure](differences-from-clojure.md)
 - [The assembler](assembler.md)

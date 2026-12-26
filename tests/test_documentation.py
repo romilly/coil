@@ -12,7 +12,12 @@ from hamcrest import assert_that, empty, equal_to
 
 from coil.adapters.program_builder import ASSEMBLER
 from coil.interpreter import Interpreter
-from tests.documentation import DOCS, code_blocks, run_python_examples
+from tests.documentation import (
+    DOCS,
+    code_blocks,
+    run_python_examples,
+    run_repl_examples,
+)
 
 README = DOCS.parent / "README.md"
 SITE = "https://romilly.github.io/coil/"
@@ -21,16 +26,22 @@ RESULT = "; => "
 
 
 @pytest.mark.parametrize(
-    "page", ["two-minute-tutorial.md", "five-minute-tutorial.md", "installation.md"]
+    "page", ["repl.md", "five-minute-tutorial.md", "installation.md"]
 )
 def test_python_examples_print_what_the_page_says(page: str) -> None:
-    if page != "two-minute-tutorial.md" and (
+    if page != "repl.md" and (
         shutil.which("qemu-system-riscv32") is None
         or shutil.which("riscv64-unknown-elf-as") is None
     ):
         pytest.skip("QEMU or the RISC-V assembler is not installed")
     printed, expected = run_python_examples(page)
     assert_that(printed, equal_to(expected))
+
+
+@pytest.mark.parametrize("page", ["two-minute-tutorial.md", "first-steps.md", "repl.md"])
+def test_repl_examples_show_what_the_page_says(page: str) -> None:
+    screen, expected = run_repl_examples(page)
+    assert_that(screen, equal_to(expected))
 
 
 def coil_examples() -> list[tuple[str, str]]:
