@@ -441,17 +441,11 @@
     (compile-bindings (first arguments) (rest arguments) scope)
     mistake))
 
-; The runtime routine for each primitive. These follow the same convention:
-; the arguments are on the stack, with the last one on top, and a0 holds
-; their count.
-(def routines
-  '((+ add)
-    (- subtract)
-    (* multiply)
-    (quot quotient)
-    (rem remainder)
-    (< is_less)
-    (= equal)))
+; Calls
+;
+; The caller puts the function on the stack, then its arguments from left to
+; right, and their count in a0. The function removes its arguments, and the
+; caller removes the function.
 
 (defn compile-arguments [arguments scope]
   (if (empty? arguments)
@@ -460,19 +454,94 @@
             push
             (compile-arguments (rest arguments) (deeper scope)))))
 
-(defn compile-call [name arguments scope]
-  (let [entry (look-up name routines)]
-    (if entry
-      (concat (compile-arguments arguments scope)
-              (list (list 'li 'a0 (length arguments))
-                    (list 'call (second entry))))
-      mistake)))
+(defn compile-call [function arguments scope]
+  (concat (compile-expression function scope)
+          push
+          (compile-arguments arguments (deeper scope))
+          (list (list 'li 'a0 (length arguments))
+                '(call call_function)
+                '(addi sp sp 4))))
+
+; Functions
+;
+; While a function runs, its part of the stack looks like this. Each word is
+; 4 bytes, and the first line has the highest address.
+;
+;   the function itself
+;   its arguments, from first to last
+;   the return address
+;   the caller's frame pointer         <- s0 points here
+;   local names, and arguments for calls that are being prepared
+
+; Parameters are above the frame pointer. A later one hides an earlier one
+; that has the same name.
+(defn parameter-names [parameters offset names]
+  (if (empty? parameters)
+    names
+    (parameter-names (rest parameters)
+                     (- offset 4)
+                     (cons (list (first parameters) offset) names))))
+
+(defn function-scope [parameters]
+  (list (parameter-names parameters (* 4 (+ 1 (length parameters))) '())
+        0))
+
+(defn compile-function-body [parameters body]
+  (let [count (length parameters)]
+    (concat
+      '((addi sp sp -8)
+        (sw ra (4 sp))
+        (sw s0 (0 sp))
+        (mv s0 sp))
+      (list (list 'li 'a1 count)
+            '(call check_argument_count))
+      (compile-body body (function-scope parameters))
+      '((mv sp s0)
+        (lw s0 (0 sp))
+        (lw ra (4 sp)))
+      (list (list 'addi 'sp 'sp (+ 8 (* 4 count)))
+            '(ret)))))
+
+(defn all-symbols? [items]
+  (cond
+    (empty? items) true
+    (symbol? (first items)) (all-symbols? (rest items))
+    true false))
+
+(defn parameters? [items]
+  (if (seq? items)
+    (all-symbols? items)
+    false))
+
+; The code of a function sits in the middle of the code that makes it, which
+; has to jump over it. So far, functions capture no values.
+(defn compile-function [parameters body]
+  (let [code-label (new-label)
+        end-label  (new-label)]
+    (concat
+      (list (list 'j end-label)
+            (list 'label code-label))
+      (compile-function-body parameters body)
+      (list (list 'label end-label)
+            '(li a0 24)
+            (list 'la 'a1 code-label)
+            '(call make_function)))))
+
+(defn compile-fn [arguments]
+  (if (parameters? (first arguments))
+    (compile-function (first arguments) (rest arguments))
+    mistake))
+
+(defn compile-defn [arguments scope]
+  (compile-def (list (first arguments) (cons 'fn (rest arguments))) scope))
 
 (defn compile-form [operator arguments scope]
   (cond
     (= operator 'quote) (compile-quote arguments)
     (= operator 'declare) (compile-constant nil)
     (= operator 'def) (compile-def arguments scope)
+    (= operator 'defn) (compile-defn arguments scope)
+    (= operator 'fn) (compile-fn arguments)
     (= operator 'do) (compile-body arguments scope)
     (= operator 'if) (compile-if arguments scope)
     (= operator 'cond) (compile-cond arguments scope)
@@ -488,6 +557,11 @@
 
 ; Whole programs
 
+(defn global? [operand]
+  (if (seq? operand)
+    (= (first operand) 'global)
+    false))
+
 ; Only la instructions refer to global names. List those names once each.
 (defn globals-in [instructions found]
   (if (empty? instructions)
@@ -496,18 +570,37 @@
           operand     (second (rest instruction))]
       (globals-in (rest instructions)
                   (cond
-                    (= (first instruction) 'label) found
                     (member? operand found) found
-                    (= (first instruction) 'la) (cons operand found)
+                    (= (first instruction) 'la) (if (global? operand)
+                                                  (cons operand found)
+                                                  found)
                     true found)))))
 
-; One word of memory for each name. 32 marks a name that is not defined yet.
-(defn define-globals [names]
-  (if (empty? names)
+; The names of the primitives, and what the runtime calls their values.
+(def primitives
+  '((+ add_value)
+    (- subtract_value)
+    (* multiply_value)
+    (quot quotient_value)
+    (rem remainder_value)
+    (< is_less_value)
+    (= equal_value)))
+
+; 32 marks a name that has no value yet.
+(defn starting-value [name]
+  (let [entry (look-up name primitives)]
+    (if entry
+      (second entry)
+      32)))
+
+; One word of memory for each name.
+(defn define-globals [globals]
+  (if (empty? globals)
     '()
-    (concat (list (list 'label (first names))
-                  '(.word 32))
-            (define-globals (rest names)))))
+    (let [global (first globals)]
+      (concat (list (list 'label global)
+                    (list '.word (starting-value (second global))))
+              (define-globals (rest globals))))))
 
 (defn compile-program [expressions]
   (let [instructions (compile-each expressions top-level)]

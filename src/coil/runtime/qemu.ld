@@ -3,6 +3,7 @@
 ENTRY(start)
 
 STACK_SIZE = 1M;
+HEAP_SIZE = 64M;
 
 SECTIONS
 {
@@ -16,4 +17,8 @@ SECTIONS
     . = ALIGN(16);
     . += STACK_SIZE;
     stack_top = .;
+
+    heap_start = .;
+    . += HEAP_SIZE;
+    heap_end = .;
 }

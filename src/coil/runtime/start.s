@@ -6,6 +6,7 @@
 start:
         la      sp, stack_top           # the stack grows down from here
         mv      s0, sp                  # local names are found from here
+        la      s1, heap_start          # the next free cell
         j       program
 
 # print_last_value: print the value in a0, then stop.

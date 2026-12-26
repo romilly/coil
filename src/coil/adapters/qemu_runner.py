@@ -14,6 +14,8 @@ RUNTIME_FILES = [
     "start.s",
     "errors.s",
     "globals.s",
+    "heap.s",
+    "functions.s",
     "arithmetic.s",
     "print_value.s",
     "console_qemu.s",
