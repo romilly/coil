@@ -24,3 +24,9 @@
         .equ    CHARACTERS, 0 - SYMBOL_TAG
         .equ    FUNCTION_CODE, 0 - FUNCTION_TAG
         .equ    FUNCTION_CAPTURED, 4 - FUNCTION_TAG
+
+# A program begins with a header, at the address program_header. These are the
+# distances from there to the addresses that the runtime needs.
+        .equ    FIRST_INSTRUCTION, 0
+        .equ    GLOBALS_START, 4
+        .equ    GLOBALS_END, 8
