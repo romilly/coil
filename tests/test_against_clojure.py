@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from coil.adapters.qemu_runner import COMPILER
+from coil.adapters.program_builder import COMPILER
 from coil.interpreter import Interpreter
 from tests.shared_programs import PROGRAMS, RUNS, UNREADABLE
 

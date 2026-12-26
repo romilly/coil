@@ -1,0 +1,82 @@
+"""Compiles COIL programs, then assembles and links them with the runtime."""
+
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from coil.interpreter import Interpreter
+
+SOURCE_FOLDER = Path(__file__).parent.parent
+COMPILER = SOURCE_FOLDER / "compiler.clj"
+RUNTIME = SOURCE_FOLDER / "runtime"
+RUNTIME_FILES = [
+    "start.s",
+    "errors.s",
+    "globals.s",
+    "heap.s",
+    "functions.s",
+    "lists.s",
+    "symbols.s",
+    "kinds.s",
+    "equality.s",
+    "text.s",
+    "labels.s",
+    "arithmetic.s",
+    "print_value.s",
+]
+
+PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
+ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR, "-I", str(RUNTIME)]
+LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
+
+
+class ProgramBuilder:
+    """Builds programs for one board, which has its own console and memory layout."""
+
+    def __init__(
+        self,
+        console: str,
+        linker_script: str,
+        heap_size: str,
+        always_collect: bool = False,
+    ) -> None:
+        # The linker ignores the size unless it comes before the script.
+        script = str(RUNTIME / linker_script)
+        self.layout = [f"--defsym=HEAP_SIZE={heap_size}", "-T", script]
+        self.runtime_folder = TemporaryDirectory()
+        folder = Path(self.runtime_folder.name)
+        option = f"--defsym=ALWAYS_COLLECT={int(always_collect)}"
+        self.runtime = [
+            assemble(RUNTIME / name, folder, option)
+            for name in [*RUNTIME_FILES, console]
+        ]
+
+    def build(self, assembly: str, folder: Path) -> Path:
+        """Assemble the program and link it with the runtime."""
+        source = folder / "program.s"
+        source.write_text(assembly)
+        program = folder / "program.elf"
+        objects = [assemble(source, folder), *self.runtime]
+        run_tool([*LINK, *self.layout, *objects, "-o", str(program)])
+        return program
+
+
+def compile_to_assembly(source: str) -> str:
+    """If the compiler cannot read the program, raise an exception that says why."""
+    return Interpreter().run_unguarded(COMPILER.read_text(), source)
+
+
+def assemble(source: Path, folder: Path, *options: str) -> str:
+    """Assemble one file on its own, so that its labels stay private."""
+    object_file = str(folder / source.with_suffix(".o").name)
+    run_tool([*ASSEMBLE, *options, str(source), "-o", object_file])
+    return object_file
+
+
+def run_tool(command: list[str], input_text: str = "") -> str:
+    result = subprocess.run(
+        command, input=input_text, capture_output=True, text=True, timeout=60
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} failed:\n{result.stderr}")
+    return result.stdout

@@ -2,7 +2,8 @@ import shutil
 
 import pytest
 
-from coil.adapters.qemu_runner import COMPILER, QemuRunner, compile_to_assembly
+from coil.adapters.program_builder import COMPILER, compile_to_assembly
+from coil.adapters.qemu_runner import QemuRunner
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
