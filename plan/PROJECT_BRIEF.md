@@ -152,8 +152,10 @@ This sketch shows the intended style:
 - Every heap object is a cell of two 32-bit words (8 bytes), so the collector needs no size headers. A closure is a cell holding a code address and a list of captured values.
 - Use a simple copying collector. It halves the usable heap but is easy to explain.
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
-- Use the UART for the console, through a debug probe. Do not write a USB stack.
-- QEMU's generic RISC-V board has a different UART from the Pico, so each has its own small console file.
+- The Pico's console is a pair of buffers in SRAM, which a debugger fills and reads. This needs only the three wires of the debug connector, because the board has no header pins. Do not write a USB stack. A UART could come later, for use without a debugger.
+- The debugger is `openocd`, in the version that Raspberry Pi publishes, which supports the RP2350's RISC-V cores. It loads each program into SRAM, starts it, waits for it to halt, then reads the output. The flash is not used.
+- The debug probe is a Pico W running the `debugprobe` firmware. GP2 goes to SWCLK, GP3 to SWDIO, and GND to GND.
+- QEMU's generic RISC-V board and the Pico each have their own small console file.
 - A UART has no end of file, so character code 4, "end of transmission", marks the end of the input.
 - Every call to a function written in COIL checks that there is stack left. Running out is an error.
 
@@ -192,7 +194,7 @@ The output is whatever the program writes. A program that writes nothing prints 
 3. **Grow the compiler:** arithmetic, `if`, `let`, functions, tail calls, closures, lists.
 4. **Self-compilation under QEMU:** assembly A equals assembly B. This comes before the garbage collector, to give the collector a large, real program to work on. If memory runs out, build the collector first.
 5. **Garbage collector:** passes all tests while collecting on every allocation.
-6. **Pico 2:** boot on a RISC-V core, use the UART, pass the shared tests.
+6. **Pico 2:** run on a RISC-V core, use the console in SRAM, pass the shared tests.
 7. **Stand-alone:** an assembler written in the language, and compilation on the Pico itself.
 
 ## Open questions
