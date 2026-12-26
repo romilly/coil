@@ -52,6 +52,8 @@ class Interpreter:
 def to_text(value: Value) -> str:
     if value is True:
         return "true"
+    if value is False:
+        return "false"
     return str(value)
 
 

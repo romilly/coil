@@ -38,3 +38,7 @@ def test_zero_counts_as_true() -> None:
 
 def test_true_prints_as_true() -> None:
     assert_that(Interpreter().run("true"), equal_to("true"))
+
+
+def test_false_prints_as_false() -> None:
+    assert_that(Interpreter().run("false"), equal_to("false"))
