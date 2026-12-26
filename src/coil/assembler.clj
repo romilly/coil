@@ -1,5 +1,6 @@
 ; The COIL assembler. It reads assembly, such as the COIL compiler writes, and
-; writes machine code: 8 hexadecimal digits for each word of 32 bits.
+; writes machine code: 8 hexadecimal digits for each word of 32 bits. After that
+; come the names that the assembly shares, with their values.
 ;
 ; The formats of the instructions are in chapter 2 of the RISC-V manual,
 ; "RV32I Base Integer Instruction Set". Its last chapter lists the code numbers.
@@ -560,6 +561,16 @@
       (write-character new-line)
       (write-words (rest words)))))
 
+(defn write-characters [characters]
+  (if (empty? characters)
+    nil
+    (do
+      (write-character (first characters))
+      (write-characters (rest characters)))))
+
+(defn write-symbol [symbol]
+  (write-characters (symbol-to-characters symbol)))
+
 ; The two passes
 ;
 ; The first pass turns each line into a list of items. An item is either a word
@@ -602,25 +613,53 @@
 ; This gives a value to a name.
 (def define-name '.equ)
 
-; Both lists are built in reverse, because it is quicker to add to the front.
+; This shares a name with programs that are assembled later.
+(def share-name '.global)
+
+; Write a line for each shared name, such as   .equ stop,0x20000004   These
+; lines can go in front of a later program, which can then use the names.
+(defn write-shared-names [shared names]
+  (if (empty? shared)
+    nil
+    (let [word (number-to-word (find-value (first shared) names))]
+      (write-symbol define-name)
+      (write-character space)
+      (write-symbol (first shared))
+      (write-character comma)
+      (write-character zero)
+      (write-character letter-x)
+      (write-half (first word))
+      (write-half (second word))
+      (write-character new-line)
+      (write-shared-names (rest shared) names))))
+
+(defn write-program [start items names shared]
+  (write-items items start names)
+  (write-shared-names shared names))
+
+; The lists are built in reverse, because it is quicker to add to the front.
 ; Turning the names round also puts the runtime's names first, which makes the
 ; most common names the quickest to find.
-(defn assemble-from [start address items names]
+(defn assemble-from [start address items names shared]
   (let [line        (read-next-line)
         instruction (join-sums (split-line line))]
     (cond
       (= line nil)
-      (write-items (turn-round items) start (turn-round names))
+      (write-program start
+                     (turn-round items)
+                     (turn-round names)
+                     (turn-round shared))
 
       (empty? instruction)
-      (assemble-from start address items names)
+      (assemble-from start address items names shared)
 
       ; What follows a label on the same line can only be a comment.
       (= (second instruction) label-mark)
       (assemble-from start
                      address
                      items
-                     (cons (list (first instruction) address) names))
+                     (cons (list (first instruction) address) names)
+                     shared)
 
       (= (first instruction) define-name)
       (assemble-from start
@@ -628,15 +667,24 @@
                      items
                      (cons (list (second instruction)
                                  (value-of (third instruction) names))
-                           names))
+                           names)
+                     shared)
+
+      (= (first instruction) share-name)
+      (assemble-from start
+                     address
+                     items
+                     names
+                     (cons (second instruction) shared))
 
       true
       (let [new-items (items-in (use-real-form instruction) names address)]
         (assemble-from start
                        (total-size new-items address)
                        (turn-onto items new-items)
-                       names)))))
+                       names
+                       shared)))))
 
 ; The first line of the input is the address where the program will go.
 (let [start (first (split-line (read-next-line)))]
-  (assemble-from start start '() '()))
+  (assemble-from start start '() '() '()))

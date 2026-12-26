@@ -163,12 +163,38 @@ def test_reference_has_the_right_code(assembly: str) -> None:
         # The size of the code would depend on something that is not known yet.
         "li a0,LATER\n.equ LATER,5\n",
         "j nowhere\n",
+        ".global nowhere\n",
         f".equ far,{ADDRESS + 4096}\nbeqz t0,far\n",
         f".equ far,{ADDRESS + 2**20}\nj far\n",
     ],
 )
 def test_mistake_is_an_error(assembly: str) -> None:
     assert_that(assemble(assembly), equal_to("error"))
+
+
+@pytest.mark.parametrize(
+    ("assembly", "names"),
+    [
+        (".global L1\nret\nL1:\nret\n", f".equ L1,{ADDRESS + 4:#010x}\n"),
+        ("ret\nL1:\n.global L1\n", f".equ L1,{ADDRESS + 4:#010x}\n"),
+        (".equ SIZE,5\n.global SIZE\nret\n", ".equ SIZE,0x00000005\n"),
+        (".equ BIG,0xdeadbeef\n.global BIG\nret\n", ".equ BIG,0xdeadbeef\n"),
+        (
+            ".global second_one\n.global first_one\nfirst_one:\nsecond_one:\nret\n",
+            f".equ second_one,{ADDRESS:#010x}\n.equ first_one,{ADDRESS:#010x}\n",
+        ),
+    ],
+)
+def test_shared_names_follow_the_machine_code(assembly: str, names: str) -> None:
+    code = assemble_with_gnu(assembly, ADDRESS)
+    assert_that(assemble(assembly), equal_to(code + names))
+
+
+def test_later_program_can_use_the_shared_names() -> None:
+    output = assemble(".global stop\nret\nstop:\nj stop\n")
+    names = output[output.index(".equ") :]
+    expected = assemble_with_gnu("call stop\n", ADDRESS, {"stop": ADDRESS + 4})
+    assert_that(assemble(f"{names}call stop\n"), equal_to(expected))
 
 
 READABLE = "\n".join(source for source in PROGRAMS if source not in UNREADABLE)
