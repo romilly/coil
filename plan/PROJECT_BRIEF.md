@@ -43,7 +43,7 @@ A cross-assembler on the PC turns assembly into machine code. Compiling on the P
 
 ## The language
 
-Special forms: `def`, `defn`, `fn`, `if`, `cond`, `let`, `quote` (and `'x`).
+Special forms: `def`, `defn`, `declare`, `do`, `fn`, `if`, `cond`, `let`, `quote` (and `'x`).
 
 Values: integers, symbols, lists, functions, `true`, `false`, `nil`.
 
@@ -74,7 +74,7 @@ Rules:
 - `cons` only adds to a list. There are no dotted pairs.
 - Only `false` and `nil` count as false. The empty list counts as true, as in Clojure.
 - `first` of an empty list is `nil`, and so are an `if` without an else branch and a `cond` with no match. The list functions treat `nil` as an empty list, but `nil` is not equal to `()`.
-- The body of a `fn`, `defn` or `let` may hold several expressions. The value is that of the last one, or `nil` if there are none.
+- The body of a `fn`, `defn`, `let` or `do` may hold several expressions. The value is that of the last one, or `nil` if there are none.
 - Every tail call is compiled as a jump, so there is no `recur`.
 - Global names are looked up when used, so functions can refer to later ones.
 - `=` compares lists by structure, as in Clojure.
@@ -97,7 +97,7 @@ Many test programs should also run in Clojure, which gives an independent check.
 - Deep recursion can overflow the JVM stack, and so can tail calls that do not use `recur`.
 - In Clojure a leading zero means octal, so `010` is 8. In COIL it is an error.
 - An empty program has the value `nil` in Clojure. COIL prints nothing.
-- Clojure needs `declare` for forward references.
+- Clojure needs `declare` for forward references. COIL accepts `declare`, but it does nothing.
 - Clojure integers are 64-bit; ours will be smaller.
 - Use `seq?`, not `list?`. In Clojure, `(list? (cons 1 '(2)))` is false.
 - `(seq? '[a b])` is false in Clojure, where `[a b]` is a vector, but true in COIL. This affects running the compiler itself under Clojure.
