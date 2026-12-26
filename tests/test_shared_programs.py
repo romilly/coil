@@ -58,3 +58,7 @@ def test_defn_defines_a_function() -> None:
 
 def test_equal_integers_are_equal() -> None:
     assert_that(Interpreter().run("(= 2 2)"), equal_to("true"))
+
+
+def test_tail_calls_do_not_use_up_the_stack() -> None:
+    assert_that(Interpreter().run("(defn countdown [n] (if (= n 0) n (countdown (+ n -1)))) (countdown 100000)"), equal_to("0"))

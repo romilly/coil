@@ -25,6 +25,10 @@ class Function:
     body: Expression
     names_around_it: "Names"
 
+    def names_for_call(self, arguments: list["Value"]) -> "Names":
+        own_names = dict(zip(self.parameters, arguments, strict=True))
+        return self.names_around_it | own_names
+
 
 type Value = int | bool | Primitive | Function
 type Names = dict[str, Value]
@@ -45,28 +49,32 @@ class Interpreter:
         return to_text(values[-1])
 
     def evaluate(self, expression: Expression, local_names: Names) -> Value:
-        match expression:
-            case int():
-                return expression
-            case Symbol(name):
-                return self.look_up(name, local_names)
-            case [Symbol("def"), Symbol(name), value]:
-                return self.define(name, value, local_names)
-            case [Symbol("defn"), Symbol(name), parameters, body]:
-                function = [Symbol("fn"), parameters, body]
-                return self.define(name, function, local_names)
-            case [Symbol("fn"), [*parameters], body]:
-                names = [name_of(parameter) for parameter in parameters]
-                return Function(names, body, local_names)
-            case [Symbol("if"), test, when_true, when_false]:
-                chosen = self.choose(test, when_true, when_false, local_names)
-                return self.evaluate(chosen, local_names)
-            case [function, *arguments]:
-                callee = self.evaluate(function, local_names)
-                values = [self.evaluate(argument, local_names) for argument in arguments]
-                return self.call(callee, values)
-            case _:
-                raise ValueError(f"Cannot evaluate {expression}")
+        # A tail call goes round this loop, so it does not use up Python's stack.
+        while True:
+            match expression:
+                case int():
+                    return expression
+                case Symbol(name):
+                    return self.look_up(name, local_names)
+                case [Symbol("def"), Symbol(name), value]:
+                    return self.define(name, value, local_names)
+                case [Symbol("defn"), Symbol(name), parameters, body]:
+                    function = [Symbol("fn"), parameters, body]
+                    return self.define(name, function, local_names)
+                case [Symbol("fn"), [*parameters], body]:
+                    names = [name_of(parameter) for parameter in parameters]
+                    return Function(names, body, local_names)
+                case [Symbol("if"), test, when_true, when_false]:
+                    expression = self.choose(test, when_true, when_false, local_names)
+                case [function, *arguments]:
+                    callee = self.evaluate(function, local_names)
+                    values = [self.evaluate(item, local_names) for item in arguments]
+                    if not isinstance(callee, Function):
+                        return call_primitive(callee, values)
+                    expression = callee.body
+                    local_names = callee.names_for_call(values)
+                case _:
+                    raise ValueError(f"Cannot evaluate {expression}")
 
     def look_up(self, name: str, local_names: Names) -> Value:
         if name in local_names:
@@ -89,15 +97,11 @@ class Interpreter:
             return when_false
         return when_true
 
-    def call(self, callee: Value, arguments: list[Value]) -> Value:
-        match callee:
-            case Primitive(operation):
-                return operation(*arguments)
-            case Function(parameters, body, names_around_it):
-                own_names = dict(zip(parameters, arguments, strict=True))
-                return self.evaluate(body, names_around_it | own_names)
-            case _:
-                raise ValueError(f"Not a function: {callee}")
+
+def call_primitive(callee: Value, arguments: list[Value]) -> Value:
+    if isinstance(callee, Primitive):
+        return callee.operation(*arguments)
+    raise ValueError(f"Not a function: {callee}")
 
 
 def name_of(parameter: Expression) -> str:
