@@ -1,4 +1,4 @@
-"""Runs compiled COIL programs on a Pico Plus 2."""
+"""Runs compiled COIL programs on a Pico Plus 2 W."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +8,7 @@ from coil.adapters.debugger import Debugger
 from coil.adapters.program_builder import END_OF_INPUT, ProgramBuilder, find_labels
 
 
-BOARD_FILES = ["board_pico.s", "console_pico.s"]
+BOARD_FILES = ["start_pico.s", "clock_pico.s", "psram_pico.s", "console_pico.s"]
 
 
 class PicoRunner(CompilingRunner):

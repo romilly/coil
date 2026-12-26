@@ -1,4 +1,4 @@
-/* Where things go in the memory of a Pico Plus 2. */
+/* Where things go in the memory of a Pico Plus 2 W. */
 
 ENTRY(start_board)
 

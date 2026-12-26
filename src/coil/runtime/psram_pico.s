@@ -1,32 +1,12 @@
-# Set up a Pico Plus 2: its clock, and its PSRAM, which is an extra memory
-# chip of 8 MB. Section numbers refer to the RP2350 datasheet. The chip is an
+# The Pico Plus 2 W's PSRAM, which is an extra memory chip of 8 MB. It is an
 # APS6404L, which has a datasheet of its own.
 
-# Writing to a register's address plus one of these sets or clears only the
-# bits that are 1 in the word written (section 2.1.3).
-        .equ    SET, 0x2000
-        .equ    CLEAR, 0x3000
+        .include "pico.inc"
 
-        .equ    CLOCKS, 0x40010000
-        .equ    SYSTEM_CLOCK_CONTROL, 0x3c
-        .equ    SYSTEM_CLOCK_SELECTED, 0x44
-
-        .equ    RESETS, 0x40020000
-        .equ    RESET_DONE, 0x08
-        .equ    PLL_RESET, 1 << 14
         # The pins for the memory chips, and the other pins. Each kind has
         # two parts, one to connect the pins and one for their electrics.
         .equ    MEMORY_PINS_RESET, (1 << 10) | (1 << 7)
         .equ    OTHER_PINS_RESET, (1 << 9) | (1 << 6)
-
-        .equ    CRYSTAL, 0x40048000
-        .equ    CRYSTAL_STATUS, 0x04
-        .equ    CRYSTAL_STARTUP, 0x0c
-
-        .equ    PLL, 0x40050000
-        .equ    PLL_POWER, 0x04
-        .equ    PLL_MULTIPLIER, 0x08
-        .equ    PLL_DIVIDERS, 0x0c
 
         .equ    PINS, 0x40028000
         .equ    PIN_47_FUNCTION, 0x17c
@@ -50,82 +30,9 @@
 
         .text
 
-# start_board: this is where a program begins on the Pico.
-        .globl start_board
-start_board:
-        call    set_up_clock
-        call    connect_memory_pins
-        call    reset_memory_chip
-        call    map_memory_chip
-        j       start
-
-# set_up_clock: run at 150 MHz, instead of the slow and inexact clock that the
-# chip starts with. The PSRAM's timing depends on this (sections 8.1 to 8.6).
-set_up_clock:
-        # Use the slow clock while changing the fast one.
-        li      t0, CLOCKS
-        sw      zero, SYSTEM_CLOCK_CONTROL(t0)
-wait_for_slow_clock:
-        lw      t1, SYSTEM_CLOCK_SELECTED(t0)
-        andi    t1, t1, 1
-        beqz    t1, wait_for_slow_clock
-
-        # Start the 12 MHz crystal, allowing it 6 ms to settle.
-        li      t0, CRYSTAL
-        li      t1, 282                 # in units of 256 cycles
-        sw      t1, CRYSTAL_STARTUP(t0)
-        li      t1, 0xfabaa0            # enable, for a crystal of 1 to 15 MHz
-        sw      t1, 0(t0)
-wait_for_crystal:
-        lw      t1, CRYSTAL_STATUS(t0)
-        bgez    t1, wait_for_crystal    # the top bit means it is stable
-
-        # The PLL multiplies the crystal by 125, to get 1500 MHz. Then it
-        # divides that by 5 and by 2.
-        li      t0, RESETS + SET
-        li      t1, PLL_RESET
-        sw      t1, 0(t0)
-        mv      t2, ra
-        li      a0, PLL_RESET
-        call    end_reset
-        mv      ra, t2
-        li      t0, PLL
-        li      t1, 125
-        sw      t1, PLL_MULTIPLIER(t0)
-        li      t1, 0x0c                # power on all but the dividers
-        sw      t1, PLL_POWER(t0)
-wait_for_pll:
-        lw      t1, 0(t0)
-        bgez    t1, wait_for_pll        # the top bit means it is steady
-        li      t1, (5 << 16) | (2 << 12)
-        sw      t1, PLL_DIVIDERS(t0)
-        li      t1, 0x04                # power on the dividers too
-        sw      t1, PLL_POWER(t0)
-
-        # Switch to the PLL.
-        li      t0, CLOCKS
-        li      t1, 1
-        sw      t1, SYSTEM_CLOCK_CONTROL(t0)
-wait_for_fast_clock:
-        lw      t1, SYSTEM_CLOCK_SELECTED(t0)
-        andi    t1, t1, 2
-        beqz    t1, wait_for_fast_clock
-        ret
-
-# end_reset: most of the chip is held in reset until it is needed. Release the
-# parts whose bits are in a0, and wait until they are ready. Uses t0 and t1.
-end_reset:
-        li      t0, RESETS + CLEAR
-        sw      a0, 0(t0)
-        li      t0, RESETS
-wait_for_reset:
-        lw      t1, RESET_DONE(t0)
-        and     t1, t1, a0
-        bne     t1, a0, wait_for_reset
-        ret
-
 # connect_memory_pins: connect the memory interface to the pins that the flash
 # and the PSRAM share, and to pin 47, which selects the PSRAM on this board.
+        .globl connect_memory_pins
 connect_memory_pins:
         mv      t2, ra
         li      a0, MEMORY_PINS_RESET | OTHER_PINS_RESET
@@ -158,6 +65,7 @@ connect_next_pin:
 # reset_memory_chip: put the PSRAM into its normal state, in which commands
 # are sent one bit at a time. It does not reset with the RP2350, so an earlier
 # program may have left it expecting four bits at a time (section 12.14.5).
+        .globl reset_memory_chip
 reset_memory_chip:
         mv      t2, ra
         li      t0, MEMORY_INTERFACE
@@ -186,6 +94,7 @@ wait_until_sent:
         ret
 
 # map_memory_chip: make the PSRAM appear as memory, from address 0x11000000.
+        .globl map_memory_chip
 map_memory_chip:
         li      t0, MEMORY_INTERFACE
         # The chip's limits, and the settings that keep to them, counted in
