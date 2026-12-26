@@ -3,6 +3,9 @@
 ; Character codes
 (def new-line 10)
 (def space 32)
+(def quote-mark 39)
+(def open-round 40)
+(def close-round 41)
 (def plus 43)
 (def comma 44)
 (def minus 45)
@@ -10,6 +13,8 @@
 (def nine 57)
 (def colon 58)
 (def semicolon 59)
+(def open-square 91)
+(def close-square 93)
 
 (def smallest-integer -1073741824)
 
@@ -45,10 +50,19 @@
     (= (first characters) semicolon) (skip-spaces (skip-comment characters))
     true characters))
 
-(defn ends-word? [code]
+(def word-ends
+  (list semicolon quote-mark open-round close-round open-square close-square))
+
+(defn member? [item items]
   (cond
-    (space? code) true
-    true (= code semicolon)))
+    (empty? items) false
+    (= item (first items)) true
+    true (member? item (rest items))))
+
+(defn ends-word? [code]
+  (if (space? code)
+    true
+    (member? code word-ends)))
 
 (defn read-word [characters]
   (cond
@@ -141,9 +155,36 @@
     (integer-word? word) (word-to-integer word)
     true (characters-to-symbol word)))
 
-(defn read-expression [characters]
+; A word is empty if a closing bracket is out of place or missing.
+(defn read-value [characters]
   (let [word (read-word characters)]
-    (list (word-value (first word)) (remaining word))))
+    (if (empty? (first word))
+      (fail 'bracket-out-of-place)
+      (list (word-value (first word)) (remaining word)))))
+
+(declare read-expression)
+
+(defn read-items [characters closing-bracket]
+  (let [characters (skip-spaces characters)]
+    (if (= (first characters) closing-bracket)
+      (list '() (rest characters))
+      (let [item   (read-expression characters)
+            others (read-items (remaining item) closing-bracket)]
+        (list (cons (first item) (first others))
+              (remaining others))))))
+
+(defn read-quoted [characters]
+  (let [expression (read-expression characters)]
+    (list (list 'quote (first expression)) (remaining expression))))
+
+(defn read-expression [characters]
+  (let [characters (skip-spaces characters)
+        code       (first characters)]
+    (cond
+      (= code open-round) (read-items (rest characters) close-round)
+      (= code open-square) (read-items (rest characters) close-square)
+      (= code quote-mark) (read-quoted (rest characters))
+      true (read-value characters))))
 
 (defn read-expressions [characters]
   (let [characters (skip-spaces characters)]
@@ -217,25 +258,63 @@
 ; The compiled form of an expression is a list of instructions, which leave
 ; the value of the expression in a0.
 
+(defn length [items]
+  (if (empty? items)
+    0
+    (+ 1 (length (rest items)))))
+
 ; The assembler works out the tagged form: twice the number, plus 1.
 (defn compile-integer [number]
   (let [tagged (concat (integer-to-characters number)
                        (symbol-to-characters '*2+1))]
     (list (list 'li 'a0 (characters-to-symbol tagged)))))
 
-; These are the words that represent false, nil and true.
-(defn compile-expression [expression]
+; A mistake in the program matters only if it is reached, so it compiles to
+; code that prints an error and stops.
+(def mistake '((j stop_with_error)))
+
+; The numbers are the words that represent these values: see values.inc.
+; So far, quoted symbols and lists with items cannot be compiled.
+(defn compile-constant [value]
   (cond
-    (integer? expression) (compile-integer expression)
-    (= expression false) '((li a0 0))
-    (= expression nil) '((li a0 8))
-    (= expression true) '((li a0 16))))
+    (integer? value) (compile-integer value)
+    (= value false) '((li a0 0))
+    (= value nil) '((li a0 8))
+    (= value true) '((li a0 16))
+    (= value '()) '((li a0 24))
+    true mistake))
+
+(defn compile-quote [arguments]
+  (if (= (length arguments) 1)
+    (compile-constant (first arguments))
+    mistake))
+
+(declare compile-expression)
 
 (defn compile-each [expressions]
   (if (empty? expressions)
     '()
     (concat (compile-expression (first expressions))
             (compile-each (rest expressions)))))
+
+; The value of the last expression is left in a0.
+(defn compile-body [expressions]
+  (if (empty? expressions)
+    (compile-constant nil)
+    (compile-each expressions)))
+
+(defn compile-form [operator arguments]
+  (cond
+    (= operator 'quote) (compile-quote arguments)
+    (= operator 'do) (compile-body arguments)
+    true mistake))
+
+(defn compile-expression [expression]
+  (cond
+    (symbol? expression) mistake
+    (= expression '()) (compile-constant expression)
+    (seq? expression) (compile-form (first expression) (rest expression))
+    true (compile-constant expression)))
 
 (defn compile-program [expressions]
   (concat

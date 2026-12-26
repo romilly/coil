@@ -7,6 +7,7 @@
 false_text:     .asciz  "false"
 nil_text:       .asciz  "nil"
 true_text:      .asciz  "true"
+empty_text:     .asciz  "()"
 
         .text
 
@@ -22,6 +23,9 @@ print_value:
         li      t0, NIL
         beq     a0, t0, print_text
         la      a1, true_text
+        li      t0, TRUE
+        beq     a0, t0, print_text
+        la      a1, empty_text
         # Falls through to print_text.
 
 # print_text: print the characters from address a1, up to a zero byte.

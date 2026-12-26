@@ -4,3 +4,4 @@
         .equ    FALSE, 0
         .equ    NIL, 8
         .equ    TRUE, 16
+        .equ    EMPTY_LIST, 24

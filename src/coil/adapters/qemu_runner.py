@@ -10,7 +10,7 @@ from coil.ports.program_runner import ProgramRunner
 SOURCE_FOLDER = Path(__file__).parent.parent
 COMPILER = SOURCE_FOLDER / "compiler.clj"
 RUNTIME = SOURCE_FOLDER / "runtime"
-RUNTIME_FILES = ["start.s", "print_value.s", "console_qemu.s"]
+RUNTIME_FILES = ["start.s", "errors.s", "print_value.s", "console_qemu.s"]
 
 PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
 ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR, "-I", str(RUNTIME)]
