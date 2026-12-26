@@ -48,6 +48,8 @@ class Interpreter(ProgramRunner):
                     return self.look_up(name, local_names)
                 case [Symbol("quote"), quoted]:
                     return quoted
+                case [Symbol("declare"), *_]:
+                    return None
                 case [Symbol("def"), Symbol(name), value]:
                     return self.define(name, value, local_names)
                 case [Symbol("defn"), Symbol(name), parameters, *body]:

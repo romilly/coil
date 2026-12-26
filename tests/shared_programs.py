@@ -153,6 +153,8 @@ PROGRAMS: dict[str, str] = {
     "(do)": "nil",
     "(do 1 2)": "2",
     "(do (write-character 65) (write-character 66))": "AB",
+    # Using a function before it is defined
+    "(declare f) (defn g [] (f)) (defn f [] 5) (g)": "5",
     # Mistakes
     "missing": "error",
     "missing 1": "error",
