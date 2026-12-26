@@ -219,10 +219,16 @@
     (cons minus (digits-of number))
     (digits-of (- number))))
 
+; An operand such as (0 sp) is written as 0(sp).
 (defn write-operand [operand]
-  (if (integer? operand)
-    (write-characters (integer-to-characters operand))
-    (write-symbol operand)))
+  (cond
+    (integer? operand) (write-characters (integer-to-characters operand))
+    (symbol? operand) (write-symbol operand)
+    true (do
+           (write-operand (first operand))
+           (write-character open-round)
+           (write-operand (first (rest operand)))
+           (write-character close-round))))
 
 (defn write-operands [operands separator]
   (if (empty? operands)
@@ -303,11 +309,44 @@
     (compile-constant nil)
     (compile-each expressions)))
 
+; The runtime routine for each primitive. These follow the same convention:
+; the arguments are on the stack, with the last one on top, and a0 holds
+; their count.
+(def routines
+  '((+ add)
+    (- subtract)
+    (* multiply)
+    (quot quotient)
+    (rem remainder)))
+
+; Find the entry for a name in a table like the one above, or nil.
+(defn look-up [name table]
+  (cond
+    (empty? table) nil
+    (= name (first (first table))) (first table)
+    true (look-up name (rest table))))
+
+(defn compile-arguments [arguments]
+  (if (empty? arguments)
+    '()
+    (concat (compile-expression (first arguments))
+            '((addi sp sp -4)
+              (sw a0 (0 sp)))
+            (compile-arguments (rest arguments)))))
+
+(defn compile-call [name arguments]
+  (let [entry (look-up name routines)]
+    (if entry
+      (concat (compile-arguments arguments)
+              (list (list 'li 'a0 (length arguments))
+                    (list 'call (first (rest entry)))))
+      mistake)))
+
 (defn compile-form [operator arguments]
   (cond
     (= operator 'quote) (compile-quote arguments)
     (= operator 'do) (compile-body arguments)
-    true mistake))
+    true (compile-call operator arguments)))
 
 (defn compile-expression [expression]
   (cond
