@@ -34,3 +34,7 @@ def test_if_chooses_the_second_branch_when_false() -> None:
 
 def test_zero_counts_as_true() -> None:
     assert_that(Interpreter().run("(if 0 1 2)"), equal_to("1"))
+
+
+def test_true_prints_as_true() -> None:
+    assert_that(Interpreter().run("true"), equal_to("true"))

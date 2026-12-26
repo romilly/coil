@@ -20,7 +20,7 @@ class Interpreter:
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
         values = [self.evaluate(expression) for expression in read_program(source)]
-        return str(values[-1])
+        return to_text(values[-1])
 
     def evaluate(self, expression: Expression) -> Value:
         match expression:
@@ -47,6 +47,12 @@ class Interpreter:
         # Only false counts as false. Python would also treat 0 as false.
         chosen = when_false if self.evaluate(test) is False else when_true
         return self.evaluate(chosen)
+
+
+def to_text(value: Value) -> str:
+    if value is True:
+        return "true"
+    return str(value)
 
 
 def add(left: int, right: int) -> int:

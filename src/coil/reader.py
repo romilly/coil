@@ -8,7 +8,7 @@ class Symbol:
     name: str
 
 
-type Expression = int | Symbol | list[Expression]
+type Expression = int | bool | Symbol | list[Expression]
 
 
 def read_program(source: str) -> list[Expression]:
@@ -40,6 +40,8 @@ def read_list(tokens: list[str]) -> Expression:
 
 
 def read_atom(token: str) -> Expression:
+    if token == "true":
+        return True
     if token == "false":
         return False
     try:
