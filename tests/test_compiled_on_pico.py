@@ -25,3 +25,18 @@ def test_compiled_program_gives_expected_output(
 ) -> None:
     output = runner.run(source, input_text)
     assert_that(output, equal_to(RUNS[source, input_text]))
+
+
+def test_every_word_of_the_psram_works(runner: PicoRunner) -> None:
+    memory_test = (Path(__file__).parent / "data" / "memory_test.s").read_text()
+    assert_that(runner.run_assembly(memory_test), equal_to("true"))
+
+
+def test_heap_holds_more_than_sram_could(runner: PicoRunner) -> None:
+    program = """
+        (defn build [n items] (if (= n 0) items (build (- n 1) (cons n items))))
+        (defn total [items sum]
+          (if (empty? items) sum (total (rest items) (+ sum (first items)))))
+        (total (build 40000 '()) 0)
+    """
+    assert_that(runner.run(program), equal_to("800020000"))

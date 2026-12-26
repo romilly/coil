@@ -1,4 +1,4 @@
-"""Runs compiled COIL programs on a Pico 2, from SRAM."""
+"""Runs compiled COIL programs on a Pico Plus 2."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,11 +8,14 @@ from coil.adapters.debugger import Debugger
 from coil.adapters.program_builder import END_OF_INPUT, ProgramBuilder, find_labels
 
 
+BOARD_FILES = ["board_pico.s", "console_pico.s"]
+
+
 class PicoRunner(CompilingRunner):
     """Close this after use, so that another program can use the debug probe."""
 
-    def __init__(self, heap_size: str = "256K") -> None:
-        self.builder = ProgramBuilder("console_pico.s", "pico.ld", heap_size)
+    def __init__(self, heap_size: str = "7M") -> None:
+        self.builder = ProgramBuilder(BOARD_FILES, "pico.ld", heap_size)
         self.debugger = Debugger()
 
     def run_assembly(self, assembly: str, input_text: str = "") -> str:
@@ -21,7 +24,7 @@ class PicoRunner(CompilingRunner):
             labels = find_labels(program)
             self.debugger.load(program)
         self.write_input(labels, input_text + END_OF_INPUT)
-        self.debugger.run_from(labels["start"])
+        self.debugger.run_from(labels["start_board"])
         return self.read_output(labels)
 
     def write_input(self, labels: dict[str, int], text: str) -> None:

@@ -38,7 +38,7 @@ class ProgramBuilder:
 
     def __init__(
         self,
-        console: str,
+        board_files: list[str],
         linker_script: str,
         heap_size: str,
         always_collect: bool = False,
@@ -51,7 +51,7 @@ class ProgramBuilder:
         option = f"--defsym=ALWAYS_COLLECT={int(always_collect)}"
         self.runtime = [
             assemble(RUNTIME / name, folder, option)
-            for name in [*RUNTIME_FILES, console]
+            for name in [*RUNTIME_FILES, *board_files]
         ]
 
     def build(self, assembly: str, folder: Path) -> Path:
