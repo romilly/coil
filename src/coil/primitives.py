@@ -51,28 +51,37 @@ def is_same(left: Value, right: Value) -> bool:
     return type(left) is type(right) and left == right
 
 
-def cons(item: Value, items: Items) -> Items:
-    return (item, *items)
+def items_of(value: Value) -> Items:
+    """Return the items of a list. As in Clojure, nil counts as an empty list."""
+    if value is None:
+        return ()
+    if isinstance(value, tuple):
+        return value
+    raise ValueError(f"Not a list: {value}")
 
 
-def first(items: Items) -> Value:
-    return items[0]
+def cons(item: Value, items: Value) -> Items:
+    return (item, *items_of(items))
 
 
-def rest(items: Items) -> Items:
-    return items[1:]
+def first(items: Value) -> Value:
+    return next(iter(items_of(items)), None)
+
+
+def rest(items: Value) -> Items:
+    return items_of(items)[1:]
 
 
 def make_list(*items: Value) -> Items:
     return items
 
 
-def concat(*lists: Items) -> Items:
-    return tuple(chain.from_iterable(lists))
+def concat(*lists: Value) -> Items:
+    return tuple(chain.from_iterable(map(items_of, lists)))
 
 
-def is_empty(items: Items) -> bool:
-    return len(items) == 0
+def is_empty(items: Value) -> bool:
+    return len(items_of(items)) == 0
 
 
 def is_list(value: Value) -> bool:

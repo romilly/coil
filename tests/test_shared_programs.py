@@ -126,8 +126,8 @@ def test_empty_program_prints_nothing() -> None:
         "(nil)",
         "(+ nil 1)",
         "(quote a b)",
-        "(first '())",
         "(first 5)",
+        "(first 0)",
         "(rest 5)",
         "(cons 1 2)",
         "(concat '(1) 2)",
@@ -405,4 +405,20 @@ def test_nil_counts_as_false(source: str, expected: str) -> None:
     ],
 )
 def test_choice_without_a_match_is_nil(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(first '())", "nil"),
+        ("(first nil)", "nil"),
+        ("(rest nil)", "()"),
+        ("(empty? nil)", "true"),
+        ("(cons 1 nil)", "(1)"),
+        ("(concat nil '(1) nil)", "(1)"),
+        ("(seq? nil)", "false"),
+    ],
+)
+def test_list_functions_treat_nil_as_empty(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
