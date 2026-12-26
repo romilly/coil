@@ -18,7 +18,7 @@ The project is educational. A student should be able to read all of it: compiler
 - The first stage may be built on a PC. A bootstrap from hand-entered hex is not required.
 - Code should be as readable as possible from the start.
 
-- The main board is the Pimoroni Pico Plus 2 (8 MB PSRAM, 16 MB flash).
+- The main board is the Pimoroni Pico Plus 2 W (8 MB PSRAM, 16 MB flash). It has no header pins fitted.
   First boot uses SRAM only; the heap moves to PSRAM afterwards.
   Heap start and size are constants, so a plain Pico 2 also works.
   Self-compilation on a plain Pico 2 is a stretch goal.
@@ -154,6 +154,7 @@ This sketch shows the intended style:
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
 - The Pico's console is a pair of buffers in SRAM, which a debugger fills and reads. This needs only the three wires of the debug connector, because the board has no header pins. Do not write a USB stack. A UART could come later, for use without a debugger.
 - The debugger is `openocd`, in the version that Raspberry Pi publishes, which supports the RP2350's RISC-V cores. It loads each program into SRAM, starts it, waits for it to halt, then reads the output. The flash is not used.
+- An RP2350 starts its Arm cores by default. The debugger switches core 0 to RISC-V by setting the ARCHSEL register and resetting the core, with the boot ROM told to jump to a loop in SRAM. Pressing the board's RESET button brings back whatever is in its flash.
 - The debug probe is a Pico W running the `debugprobe` firmware. GP2 goes to SWCLK, GP3 to SWDIO, and GND to GND.
 - QEMU's generic RISC-V board and the Pico each have their own small console file.
 - A UART has no end of file, so character code 4, "end of transmission", marks the end of the input.
