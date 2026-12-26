@@ -641,19 +641,21 @@
     (= (first operand) 'global)
     false))
 
-; Only la instructions refer to global names. List those names once each.
+(defn add-if-new [item items]
+  (if (member? item items)
+    items
+    (cons item items)))
+
+; The global names that the instructions refer to, listed once each.
 (defn globals-in [instructions found]
   (if (empty? instructions)
     found
     (let [instruction (first instructions)
           operand     (second (rest instruction))]
       (globals-in (rest instructions)
-                  (cond
-                    (member? operand found) found
-                    (= (first instruction) 'la) (if (global? operand)
-                                                  (cons operand found)
-                                                  found)
-                    true found)))))
+                  (if (global? operand)
+                    (add-if-new operand found)
+                    found)))))
 
 ; The names of the primitives, and what the runtime calls their values.
 (def primitives

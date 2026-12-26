@@ -52,6 +52,9 @@ class QemuRunner(ProgramRunner):
         except Exception:
             # The compiler could not read the program.
             return "error"
+        return self.run_assembly(assembly, input_text)
+
+    def run_assembly(self, assembly: str, input_text: str = "") -> str:
         with TemporaryDirectory() as folder:
             program = self.build(assembly, Path(folder))
             return run_tool([*EMULATE, "-kernel", str(program)], input_text + END_OF_INPUT)
