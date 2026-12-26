@@ -110,7 +110,9 @@ Many test programs should also run in Clojure, which gives an independent check.
 - Everything else goes on the stack. There is no register allocator or optimiser.
 - `false` and `nil` differ in a single bit, so a test clears that bit and then needs only one `beqz`.
 - Generated code is a list of instructions, and each instruction is a list.
+- COIL source files end in `.clj`, so that editors highlight them and Clojure can load them. The compiler is `src/coil/compiler.clj`.
 - The reader and printer are written in the language, with text as lists of character codes.
+- Until the compiler can handle that printer, a small integer printer in assembly stands in for it. It is temporary.
 - `new-label` is a primitive counter. This is simpler than passing a counter through the compiler, and it is deterministic.
 
 This sketch shows the intended style:
