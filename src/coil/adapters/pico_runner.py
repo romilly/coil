@@ -47,15 +47,9 @@ class PicoRunner(CompilingRunner):
 
     def assembler_input(self, assembly: str, runtime: Runtime | None = None) -> str:
         """Add what COIL's assembler needs to know about the runtime."""
-        labels = (runtime or self.runtime).names
-        # Leave out the names that this program does not use, to save time.
-        words = set(assembly.replace(",", " ").split())
-        names = [
-            f".equ {name},{address}\n"
-            for name, address in labels.items()
-            if name in words
-        ]
-        return f"{labels['program_header']}\n{''.join(names)}{HEADER}{assembly}"
+        names = (runtime or self.runtime).names
+        definitions = [f".equ {name},{value}\n" for name, value in names.items()]
+        return f"{names['program_header']}\n{''.join(definitions)}{HEADER}{assembly}"
 
     def run_machine_code(
         self, machine_code: str, input_text: str = "", runtime: Runtime | None = None
