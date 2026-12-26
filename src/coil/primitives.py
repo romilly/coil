@@ -97,6 +97,22 @@ def is_integer(value: Value) -> bool:
     return type(value) is int
 
 
+def symbol_to_characters(symbol: Value) -> Items:
+    if isinstance(symbol, Symbol):
+        return tuple(ord(character) for character in symbol.name)
+    raise ValueError(f"Not a symbol: {symbol}")
+
+
+def characters_to_symbol(codes: Value) -> Symbol:
+    return Symbol("".join(character_of(code) for code in items_of(codes)))
+
+
+def character_of(code: Value) -> str:
+    if isinstance(code, int) and is_integer(code):
+        return chr(code)
+    raise ValueError(f"Not a character code: {code}")
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -125,4 +141,6 @@ PRIMITIVES: Names = {
     "seq?": Primitive(is_list),
     "symbol?": Primitive(is_symbol),
     "integer?": Primitive(is_integer),
+    "symbol-to-characters": Primitive(symbol_to_characters),
+    "characters-to-symbol": Primitive(characters_to_symbol),
 }

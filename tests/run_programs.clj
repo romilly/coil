@@ -12,6 +12,14 @@
 (defn write-character [code]
   (.write *out* (int code)))
 
+(defn symbol-to-characters [a-symbol]
+  (if (symbol? a-symbol)
+    (map int (name a-symbol))
+    (throw (IllegalArgumentException. "Not a symbol"))))
+
+(defn characters-to-symbol [codes]
+  (symbol (apply str (map char codes))))
+
 (ns user)
 
 (defn text-of [value]

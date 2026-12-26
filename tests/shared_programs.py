@@ -137,6 +137,14 @@ PROGRAMS: dict[str, str] = {
     "(if (write-character 65) (write-character 66) (write-character 67))": "AC",
     "(write-character 65) missing": "Aerror",
     "(write-character true)": "error",
+    # Symbols and their characters
+    "(symbol-to-characters 'ab)": "(97 98)",
+    "(characters-to-symbol '(97 98))": "ab",
+    "(= 'ab (characters-to-symbol '(97 98)))": "true",
+    "(symbol? (characters-to-symbol '(97)))": "true",
+    "(symbol-to-characters 5)": "error",
+    "(characters-to-symbol 5)": "error",
+    "(characters-to-symbol '(a))": "error",
     # Mistakes
     "missing": "error",
     "missing 1": "error",
