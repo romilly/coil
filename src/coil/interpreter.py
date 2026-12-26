@@ -42,7 +42,7 @@ class Interpreter:
                 case [Symbol("def"), Symbol(name), value]:
                     return self.define(name, value, local_names)
                 case [Symbol("defn"), Symbol(name), parameters, body]:
-                    function = [Symbol("fn"), parameters, body]
+                    function = (Symbol("fn"), parameters, body)
                     return self.define(name, function, local_names)
                 case [Symbol("fn"), [*parameters], body]:
                     names = [name_of(parameter) for parameter in parameters]
@@ -50,8 +50,8 @@ class Interpreter:
                 case [Symbol("if"), test, when_true, when_false]:
                     expression = self.choose(test, when_true, when_false, local_names)
                 case [Symbol("cond"), test, result, *others]:
-                    otherwise = [Symbol("cond"), *others]
-                    expression = [Symbol("if"), test, result, otherwise]
+                    otherwise = (Symbol("cond"), *others)
+                    expression = (Symbol("if"), test, result, otherwise)
                 case [Symbol("let"), [*bindings], body]:
                     expression = body
                     local_names = self.bind(bindings, local_names)

@@ -19,7 +19,7 @@ class Symbol:
     name: str
 
 
-type Expression = int | bool | Symbol | list[Expression]
+type Expression = int | bool | Symbol | tuple[Expression, ...]
 
 
 def read_program(source: str) -> list[Expression]:
@@ -43,7 +43,7 @@ def read_expression(tokens: list[str]) -> Expression:
     if token in CLOSING_BRACKETS:
         return read_list(tokens, CLOSING_BRACKETS[token])
     if token == "'":
-        return [Symbol("quote"), read_expression(tokens)]
+        return (Symbol("quote"), read_expression(tokens))
     return read_atom(token)
 
 
@@ -52,7 +52,7 @@ def read_list(tokens: list[str], closing_bracket: str) -> Expression:
     while tokens[0] != closing_bracket:
         items.append(read_expression(tokens))
     tokens.pop(0)
-    return items
+    return tuple(items)
 
 
 def read_atom(token: str) -> Expression:
