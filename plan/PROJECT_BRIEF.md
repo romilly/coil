@@ -24,6 +24,7 @@ The project is educational. A student should be able to read all of it: compiler
   Self-compilation on a plain Pico 2 is a stretch goal.
 
 - Clojure-style syntax, limited to a small subset.
+- **Compatibility with Clojure matters more than a simple compiler.** Where this brief does not say otherwise, COIL does what Clojure does. Check with the installed Clojure, not from memory.
 - A Python interpreter on the PC runs the compiler the first time.
 - Assembly is hand-written only for the runtime.
 - QEMU is used for most testing; the Pico is needed only for hardware work.
@@ -68,6 +69,7 @@ Rules:
 - Every tail call is compiled as a jump, so there is no `recur`.
 - Global names are looked up when used, so functions can refer to later ones.
 - `=` compares lists by structure, as in Clojure.
+- `+`, `-`, `*`, `<` and `=` accept as many arguments as they do in Clojure, so `(+ 1 2 3)` is `6`, `(+)` is `0` and `(- 5)` is `-5`. `quot` and `rem` take exactly two.
 - Arguments are evaluated from left to right. Without this rule, `new-label` could make assembly A and B differ.
 - Integers are 31-bit signed values and wrap on overflow. The Python interpreter must wrap too, because it is the specification.
 - An integer in the source that does not fit in 31 bits is an error. Silently wrapping a number that someone typed would be confusing.
