@@ -264,3 +264,14 @@ def test_rest_of_a_list(source: str, expected: str) -> None:
 )
 def test_list_collects_its_arguments(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(concat)", "()"),
+        ("(concat '(1) '() '(2 3))", "(1 2 3)"),
+    ],
+)
+def test_concat_joins_lists(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

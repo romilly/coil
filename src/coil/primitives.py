@@ -1,7 +1,7 @@
 """The functions that the runtime provides."""
 
 from collections.abc import Callable
-from itertools import pairwise
+from itertools import chain, pairwise
 from math import prod
 
 from coil.integers import wrap
@@ -64,6 +64,10 @@ def make_list(*items: Value) -> Items:
     return items
 
 
+def concat(*lists: Items) -> Items:
+    return tuple(chain.from_iterable(lists))
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -88,4 +92,5 @@ PRIMITIVES: Names = {
     "first": Primitive(first),
     "rest": Primitive(rest),
     "list": Primitive(make_list),
+    "concat": Primitive(concat),
 }
