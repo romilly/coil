@@ -18,7 +18,7 @@ class Function:
     """A function written in COIL."""
 
     parameters: list[str]
-    body: Expression
+    body: tuple[Expression, ...]
     names_around_it: "Names"
 
     def names_for_call(self, arguments: list["Value"]) -> "Names":

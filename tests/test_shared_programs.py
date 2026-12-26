@@ -422,3 +422,16 @@ def test_choice_without_a_match_is_nil(source: str, expected: str) -> None:
 )
 def test_list_functions_treat_nil_as_empty(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("((fn [x] 1 x) 5)", "5"),
+        ("((fn []))", "nil"),
+        ("(defn f [x] (def y x) (+ y 1)) (f 5)", "6"),
+        ("((fn [n] (missing) n) 1)", "error"),
+    ],
+)
+def test_function_body_may_hold_several_expressions(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

@@ -1,6 +1,7 @@
 """The COIL interpreter, which doubles as the executable specification."""
 
 import sys
+from collections.abc import Sequence
 
 from coil.primitives import PRIMITIVES
 from coil.reader import Expression, Symbol, read_program
@@ -41,12 +42,12 @@ class Interpreter:
                     return quoted
                 case [Symbol("def"), Symbol(name), value]:
                     return self.define(name, value, local_names)
-                case [Symbol("defn"), Symbol(name), parameters, body]:
-                    function = (Symbol("fn"), parameters, body)
+                case [Symbol("defn"), Symbol(name), parameters, *body]:
+                    function = (Symbol("fn"), parameters, *body)
                     return self.define(name, function, local_names)
-                case [Symbol("fn"), [*parameters], body]:
+                case [Symbol("fn"), [*parameters], *body]:
                     names = [name_of(parameter) for parameter in parameters]
-                    return Function(names, body, local_names)
+                    return Function(names, tuple(body), local_names)
                 case [Symbol("if"), test, when_true, when_false]:
                     expression = self.choose(test, when_true, when_false, local_names)
                 case [Symbol("if"), test, when_true]:
@@ -64,8 +65,8 @@ class Interpreter:
                     values = [self.evaluate(item, local_names) for item in arguments]
                     if not isinstance(callee, Function):
                         return call_primitive(callee, values)
-                    expression = callee.body
                     local_names = callee.names_for_call(values)
+                    expression = self.start_body(callee.body, local_names)
                 case _:
                     raise ValueError(f"Cannot evaluate {expression}")
 
@@ -77,6 +78,14 @@ class Interpreter:
     def define(self, name: str, expression: Expression, local_names: Names) -> Value:
         self.global_names[name] = self.evaluate(expression, local_names)
         return self.global_names[name]
+
+    def start_body(self, body: Sequence[Expression], local_names: Names) -> Expression:
+        """Evaluate all but the last expression, which is left as a tail call."""
+        if not body:
+            return None
+        for expression in body[:-1]:
+            self.evaluate(expression, local_names)
+        return body[-1]
 
     def bind(self, bindings: list[Expression], local_names: Names) -> Names:
         for name, value in zip(bindings[::2], bindings[1::2], strict=True):
