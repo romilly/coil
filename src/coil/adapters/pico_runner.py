@@ -22,6 +22,9 @@ BOARD_FILES = [
     "console_pico.s",
 ]
 
+# The start of the SRAM, as in pico.ld.
+RUNTIME_ADDRESS = 0x20000000
+
 
 class PicoRunner(CompilingRunner):
     """Close this after use, so that another program can use the debug probe."""

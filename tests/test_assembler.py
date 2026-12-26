@@ -2,15 +2,15 @@ import shutil
 from collections.abc import Callable
 
 import pytest
-from hamcrest import assert_that, empty, equal_to
+from hamcrest import assert_that, contains_string, empty, equal_to, not_
 
 from coil.adapters.pico_runner import BOARD_FILES as PICO_FILES
+from coil.adapters.pico_runner import RUNTIME_ADDRESS
 from coil.adapters.program_builder import (
     ASSEMBLER,
     COMPILER,
     HEADER,
     compile_to_assembly,
-    runtime_source,
     runtime_with_printer,
 )
 from coil.adapters.qemu_runner import BOARD_FILES as QEMU_FILES
@@ -210,7 +210,7 @@ def compiled_assembler() -> Callable[[str], str]:
     """The assembler, compiled and run under QEMU, which suits large programs."""
     runner = QemuRunner()
     program = compile_to_assembly(ASSEMBLER.read_text())
-    return lambda assembly: runner.run_assembly(program, f"{ADDRESS}\n{assembly}")
+    return lambda input_text: runner.run_assembly(program, input_text)
 
 
 @pytest.mark.skipif(
@@ -230,13 +230,20 @@ def test_whole_program_has_the_right_code(
 @pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
 )
-@pytest.mark.parametrize("board_files", [QEMU_FILES, PICO_FILES], ids=["qemu", "pico"])
+@pytest.mark.parametrize(
+    ("board_files", "address"),
+    # QEMU's real address does not fit in a COIL integer, so use another.
+    [(QEMU_FILES, ADDRESS), (PICO_FILES, RUNTIME_ADDRESS)],
+    ids=["qemu", "pico"],
+)
 def test_whole_runtime_has_the_right_code(
-    board_files: list[str], compiled_assembler: Callable[[str], str]
+    board_files: list[str], address: int, compiled_assembler: Callable[[str], str]
 ) -> None:
-    # The GNU assembler rounds the size up to a multiple of 8, so do the same.
-    source = runtime_source(board_files) + ".balign 8\n"
-    check_whole_program(source, compiled_assembler)
+    # The GNU assembler rounds the size of each section up to a multiple of 8.
+    # So use a single section, and round its size up for COIL too.
+    source = runtime_with_printer(board_files).replace("\n.data\n", "\n") + ".balign 8\n"
+    assert_that(source, not_(contains_string(".data")))
+    check_whole_program(source, compiled_assembler, address)
 
 
 def test_pico_runtime_has_its_own_memory_layout() -> None:
@@ -245,18 +252,18 @@ def test_pico_runtime_has_its_own_memory_layout() -> None:
 
 
 def check_whole_program(
-    program: str, compiled_assembler: Callable[[str], str]
+    program: str, compiled_assembler: Callable[[str], str], address: int = ADDRESS
 ) -> None:
     # Any addresses will do for the other names, as long as jumps can reach them.
     others = {
-        name: ADDRESS - 4096 + 4 * position
+        name: address - 4096 + 4 * position
         for position, name in enumerate(names_needed(program))
     }
     definitions = "".join(f".equ {name},{value}\n" for name, value in others.items())
-    shared = names_shared_with_gnu(program, ADDRESS, others)
+    shared = names_shared_with_gnu(program, address, others)
     # Comparing lines makes a difference easier to find in the test's report.
-    expected = assemble_with_gnu(program, ADDRESS, others).splitlines()
-    lines = compiled_assembler(definitions + program).splitlines()
+    expected = assemble_with_gnu(program, address, others).splitlines()
+    lines = compiled_assembler(f"{address}\n{definitions}{program}").splitlines()
     assert lines[: len(expected)] == expected
     names = [f".equ {name},{value:#010x}" for name, value in shared.items()]
     assert sorted(lines[len(expected) :]) == sorted(names)
