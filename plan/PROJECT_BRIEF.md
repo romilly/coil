@@ -86,7 +86,9 @@ Left out: vectors, maps, keywords, lazy sequences, macros, Java interop, floatin
 
 Many test programs should also run in Clojure, which gives an independent check. Known differences:
 
-- Deep recursion can overflow the JVM stack.
+- Deep recursion can overflow the JVM stack, and so can tail calls that do not use `recur`.
+- In Clojure a leading zero means octal, so `010` is 8. In COIL it is an error.
+- An empty program has the value `nil` in Clojure. COIL prints nothing.
 - Clojure needs `declare` for forward references.
 - Clojure integers are 64-bit; ours will be smaller.
 - Use `seq?`, not `list?`. In Clojure, `(list? (cons 1 '(2)))` is false.

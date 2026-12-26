@@ -1,0 +1,53 @@
+"""Checks the expected output of the shared programs against real Clojure."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from hamcrest import assert_that, equal_to
+
+from tests.shared_programs import PROGRAMS
+
+RUNNER = Path(__file__).parent / "run_programs.clj"
+
+# What Clojure prints for the programs where COIL differs on purpose.
+KNOWN_DIFFERENCES: dict[str, str] = {
+    # COIL integers have 31 bits, and Clojure's have 64.
+    "1073741824": "1073741824",
+    "(+ 1073741823 1)": "1073741824",
+    "(* 1073741823 2)": "2147483646",
+    # COIL leaves out octal integers.
+    "010": "8",
+    # COIL has no vectors, so square brackets make a list.
+    "'[a b]": "[a b]",
+    # Clojure gives an empty program the value nil.
+    "": "nil",
+    "; only a comment": "nil",
+    # Tail calls use up the stack in Clojure, unless they are written with recur.
+    "(defn countdown [n] (if (= n 0) n (countdown (+ n -1)))) (countdown 100000)": "error",
+}
+
+
+@pytest.fixture(scope="module")
+def clojure_output() -> dict[str, str]:
+    """Run all the programs at once, because Clojure is slow to start."""
+    if shutil.which("clojure") is None:
+        pytest.skip("Clojure is not installed")
+    result = subprocess.run(
+        ["clojure", str(RUNNER)],
+        input="".join(json.dumps(source) + "\n" for source in PROGRAMS),
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    outputs = [json.loads(line) for line in result.stdout.splitlines()]
+    return dict(zip(PROGRAMS, outputs, strict=True))
+
+
+@pytest.mark.parametrize("source", PROGRAMS)
+def test_clojure_agrees(source: str, clojure_output: dict[str, str]) -> None:
+    expected = KNOWN_DIFFERENCES.get(source, PROGRAMS[source])
+    assert_that(clojure_output[source], equal_to(expected))
