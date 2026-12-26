@@ -6,7 +6,7 @@
         .equ    SYSTEM_CLOCK_CONTROL, 0x3c
         .equ    SYSTEM_CLOCK_SELECTED, 0x44
 
-        .equ    PLL_RESET, 1 << 14
+        .equ    PLL_RESET, 0x4000       # bit 14
 
         .equ    CRYSTAL, 0x40048000
         .equ    CRYSTAL_STATUS, 0x04
@@ -58,7 +58,7 @@ wait_for_crystal:
 wait_for_pll:
         lw      t1, 0(t0)
         bgez    t1, wait_for_pll        # the top bit means it is steady
-        li      t1, (5 << 16) | (2 << 12)
+        li      t1, 0x52000             # 5 in bits 16 to 18, 2 in bits 12 to 14
         sw      t1, PLL_DIVIDERS(t0)
         li      t1, 0x04                # power on the dividers too
         sw      t1, PLL_POWER(t0)

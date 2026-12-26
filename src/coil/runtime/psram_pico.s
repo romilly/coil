@@ -5,8 +5,8 @@
 
         # The pins for the memory chips, and the other pins. Each kind has
         # two parts, one to connect the pins and one for their electrics.
-        .equ    MEMORY_PINS_RESET, (1 << 10) | (1 << 7)
-        .equ    OTHER_PINS_RESET, (1 << 9) | (1 << 6)
+        .equ    MEMORY_PINS_RESET, 0x480        # bits 10 and 7
+        .equ    OTHER_PINS_RESET, 0x240         # bits 9 and 6
 
         .equ    PINS, 0x40028000
         .equ    PIN_47_FUNCTION, 0x17c
@@ -35,7 +35,7 @@
         .globl connect_memory_pins
 connect_memory_pins:
         mv      t2, ra
-        li      a0, MEMORY_PINS_RESET | OTHER_PINS_RESET
+        li      a0, MEMORY_PINS_RESET + OTHER_PINS_RESET
         call    end_reset
         mv      ra, t2
         # The six shared pins have a function register every 8 bytes, and
@@ -43,7 +43,7 @@ connect_memory_pins:
         # the chip until bit 8 is cleared (section 9.7).
         li      t0, MEMORY_PINS + 0x14
         li      t1, MEMORY_PADS + CLEAR + 0x04
-        li      t3, 1 << 8
+        li      t3, 0x100               # bit 8
         li      t4, 6
 connect_next_pin:
         sw      zero, 0(t0)
@@ -71,7 +71,10 @@ reset_memory_chip:
         li      t0, MEMORY_INTERFACE
         # Take direct control of the interface at 150 / 30 = 5 MHz, and select
         # the second chip whenever something is being sent.
-        li      t1, (30 << 22) | (1 << 7) | 1
+        #   bits 22 to 29     30    divide the clock by this
+        #   bit 7             1     select the second chip
+        #   bit 0             1     take direct control
+        li      t1, 0x7800081
         sw      t1, DIRECT_CONTROL(t0)
         call    wait_until_sent
         li      a0, 0x1a00f5            # leave four-bit mode, sent as 4 bits
@@ -105,24 +108,35 @@ map_memory_chip:
         #   not selected for at least 18 ns    2 cycles, and 1 is added
         #   data arrives up to 5.5 ns late     sample it 2 half cycles late
         # Join transfers that follow on from each other, but not across a
-        # page of 1024 bytes.
-        li      t1, (1 << 30) | (2 << 28) | (16 << 17) | (2 << 12) | (2 << 8) | 2
+        # page of 1024 bytes. So the fields are:
+        #   bits 30 and 31    1     join transfers
+        #   bits 28 and 29    2     the size of a page
+        #   bits 17 to 22     16    the longest time selected
+        #   bits 12 to 16     2     the shortest time not selected
+        #   bits 8 to 10      2     how late to sample the data
+        #   bits 0 to 7       2     divide the clock by this
+        li      t1, 0x60202202
         sw      t1, TIMING(t0)
         # Send the 8-bit command one bit at a time, then the address and the
         # data 4 bits at a time. A read has a pause of 6 cycles before the
         # data, which is counted as 24 bits.
-        li      t1, (6 << 16) | (1 << 12) | (2 << 8) | (2 << 6) | (2 << 2)
+        #   bits 16 to 18     6     the pause, in units of 4 bits
+        #   bit 12            1     there is an 8-bit command
+        #   bits 8 and 9      2     send the data 4 bits at a time
+        #   bits 6 and 7      2     and the pause
+        #   bits 2 and 3      2     and the address
+        li      t1, 0x61288
         sw      t1, READ_FORMAT(t0)
         li      t1, 0xeb
         sw      t1, READ_COMMAND(t0)
-        li      t1, (1 << 12) | (2 << 8) | (2 << 2)
+        li      t1, 0x1208              # the same, but without the pause
         sw      t1, WRITE_FORMAT(t0)
         li      t1, 0x38
         sw      t1, WRITE_COMMAND(t0)
 
         # Memory chips are read-only until this bit is set (section 4.4).
         li      t0, CACHE_CONTROL + SET
-        li      t1, 1 << 11
+        li      t1, 0x800               # bit 11
         sw      t1, 0(t0)
 
         # The processor reaches the chip through a cache. Mark each of its
