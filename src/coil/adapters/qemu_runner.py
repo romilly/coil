@@ -22,12 +22,18 @@ EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
 class QemuRunner(ProgramRunner):
     def run(self, source: str, input_text: str = "") -> str:
+        try:
+            assembly = compile_to_assembly(source)
+        except Exception:
+            # The compiler could not read the program.
+            return "error"
         with TemporaryDirectory() as folder:
-            program = build(compile_to_assembly(source), Path(folder))
+            program = build(assembly, Path(folder))
             return run_tool([*EMULATE, "-kernel", str(program)], input_text)
 
 
 def compile_to_assembly(source: str) -> str:
+    """If the compiler cannot read the program, raise an exception that says why."""
     return Interpreter().run_unguarded(COMPILER.read_text(), source)
 
 

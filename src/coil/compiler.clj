@@ -11,6 +11,8 @@
 (def colon 58)
 (def semicolon 59)
 
+(def smallest-integer -1073741824)
+
 ; Reading
 ;
 ; A function that reads part of the program returns a list of two items:
@@ -56,19 +58,60 @@
            (list (cons (first characters) (first others))
                  (remaining others)))))
 
+; Stop the compiler, because the program cannot be read. Taking the first item
+; of a symbol is an error, and the symbol says what went wrong.
+(defn fail [reason]
+  (first reason))
+
+(defn digit? [code]
+  (< (- zero 1) code (+ nine 1)))
+
+(defn all-digits? [codes]
+  (cond
+    (empty? codes) true
+    (digit? (first codes)) (all-digits? (rest codes))
+    true false))
+
+; As in Clojure, only the number 0 itself may start with a zero.
+(defn well-formed? [digits]
+  (if (= (first digits) zero)
+    (empty? (rest digits))
+    (all-digits? digits)))
+
+; Check that ten times the number, minus the digit, is not below the smallest
+; integer. The first test makes sure that the second cannot overflow.
+(defn room-for-digit? [number digit]
+  (cond
+    (< number (quot smallest-integer 10)) false
+    (< (* 10 number) (+ smallest-integer digit)) false
+    true true))
+
 ; This builds the negative of the number, because the smallest integer has no
 ; positive counterpart.
 (defn add-digits [number digits]
   (if (empty? digits)
     number
     (let [digit (- (first digits) zero)]
-      (add-digits (- (* 10 number) digit) (rest digits)))))
+      (if (room-for-digit? number digit)
+        (add-digits (- (* 10 number) digit) (rest digits))
+        (fail 'integer-too-large)))))
+
+(defn digits-to-negative [digits]
+  (if (well-formed? digits)
+    (add-digits 0 digits)
+    (fail 'malformed-integer)))
+
+(defn digits-to-positive [digits]
+  (let [negative (digits-to-negative digits)]
+    (if (= negative smallest-integer)
+      (fail 'integer-too-large)
+      (- negative))))
 
 (defn word-to-integer [word]
   (cond
-    (= (first word) minus) (add-digits 0 (rest word))
-    (= (first word) plus) (- (add-digits 0 (rest word)))
-    true (- (add-digits 0 word))))
+    (= (first word) minus) (digits-to-negative (rest word))
+    (= (first word) plus) (digits-to-positive (rest word))
+    true (digits-to-positive word)))
 
 (defn read-expression [characters]
   (let [word (read-word characters)]

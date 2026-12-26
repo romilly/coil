@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from coil.adapters.qemu_runner import COMPILER, compile_to_assembly
+from coil.adapters.qemu_runner import COMPILER
+from coil.interpreter import Interpreter
 from tests.shared_programs import COMPILED_SO_FAR, RUNS
 
 RUNNER = Path(__file__).parent / "run_programs.clj"
@@ -17,6 +18,7 @@ RUNNER = Path(__file__).parent / "run_programs.clj"
 KNOWN_DIFFERENCES: dict[str, str] = {
     # COIL integers have 31 bits, and Clojure's have 64.
     "1073741824": "1073741824",
+    "-1073741825": "-1073741825",
     "(+ 1073741823 1)": "1073741824",
     "(* 1073741823 2)": "2147483646",
     # COIL leaves out octal integers.
@@ -66,4 +68,5 @@ def test_compiler_writes_the_same_assembly_under_clojure(
     source: str, clojure_output: dict[tuple[str, str], str]
 ) -> None:
     assembly = clojure_output[COMPILER.read_text(), source]
-    assert_that(assembly, equal_to(compile_to_assembly(source)))
+    expected = Interpreter().run(COMPILER.read_text(), source)
+    assert_that(assembly, equal_to(expected))
