@@ -11,6 +11,12 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.fixture(scope="module")
+def runner() -> QemuRunner:
+    """Share one runner, because it assembles the runtime when it is made."""
+    return QemuRunner()
+
+
 @pytest.mark.parametrize("source", COMPILED_SO_FAR)
-def test_compiled_program_gives_expected_output(source: str) -> None:
-    assert_that(QemuRunner().run(source), equal_to(PROGRAMS[source]))
+def test_compiled_program_gives_expected_output(source: str, runner: QemuRunner) -> None:
+    assert_that(runner.run(source), equal_to(PROGRAMS[source]))

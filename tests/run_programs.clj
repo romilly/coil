@@ -20,14 +20,12 @@
 (defn characters-to-symbol [codes]
   (symbol (apply str (map char codes))))
 
-(def label-count (atom 0))
+(def ^:dynamic *label-count*)
 
 (defn new-label []
-  (symbol (str "L" (swap! label-count inc))))
+  (symbol (str "L" (swap! *label-count* inc))))
 
 (ns user)
-
-(refer 'coil :only '[label-count])
 
 (defn text-of [value]
   (cond
@@ -41,14 +39,17 @@
     ; A new namespace stops one program from seeing the names of another.
     (binding [*ns*  (create-ns (gensym "program"))
               *in*  (java.io.StringReader. input-text)
-              *out* written]
+              *out* written
+              coil/*label-count* (atom 0)]
       (refer-clojure)
       (refer 'coil)
-      (reset! label-count 0)
       (try
         (let [last-value (text-of (load-string source))]
           (if (= "" (str written)) last-value (str written)))
         (catch Throwable _ (str written "error"))))))
 
-(doseq [line (line-seq (java.io.BufferedReader. *in*))]
-  (prn (run-program (read-string line))))
+; Run several programs at once, but print their results in order.
+(let [lines (line-seq (java.io.BufferedReader. *in*))]
+  (doseq [output (pmap (comp run-program read-string) lines)]
+    (prn output)))
+(shutdown-agents)
