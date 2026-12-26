@@ -173,9 +173,10 @@ This sketch shows the intended style:
 
 ### The assembler
 
-- `assembler.clj` is a separate COIL program. It reads the assembly that the compiler writes, and handles nothing else. It writes the machine code as text: one line of 8 hexadecimal digits for each 32-bit word.
+- `assembler.clj` is a separate COIL program. It reads the assembly that the compiler writes. It also handles the other instructions, constants and sums that the runtime uses, but not yet the rest of what is in the runtime's files. It writes the machine code as text: one line of 8 hexadecimal digits for each 32-bit word.
 - The first line of its input is the address where the program will go. Then come the runtime's names and addresses, as lines such as `.equ stop,536870912`.
-- The first pass gives every label an address, and turns each line into something smaller than its text. The second pass writes the code. The size of each instruction depends only on its own line.
+- The first pass gives every label an address, and turns each line into something smaller than its text. The second pass writes the code. The size of each instruction depends only on its own line, and on constants that are defined before it.
+- A table lists each instruction with its format and code numbers, as the RISC-V manual does. To add an instruction in a format that is already there, add a line to the table.
 - A COIL integer has 31 bits, so each 32-bit word is made as two halves of 16 bits.
 - Compressed instructions are not used.
 - `.data` and `.balign 4` need no action, because everything is a whole number of words, and the data follows the code.
