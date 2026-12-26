@@ -14,13 +14,14 @@ SECTIONS
     .text : { *(.text.start) *(EXCLUDE_FILE(*program.o) .text) }
     .rodata : { *(.rodata) }
     .data : { *(EXCLUDE_FILE(*program.o) .data) }
-    .buffers (NOLOAD) : { *(.buffers) }
 
-    /* The program comes last, because its size varies. */
     . = ALIGN(4);
     program_header = .;
     .program : { *program.o(.text .data) }
-    ASSERT(. <= 0x20082000, "The program does not fit in SRAM")
+
+    /* The buffers go at the end, so that there are no gaps in what is loaded. */
+    .buffers 0x20082000 - SIZEOF(.buffers) (NOLOAD) : { *(.buffers) }
+    ASSERT(program_header + SIZEOF(.program) <= ADDR(.buffers), "The program does not fit in SRAM")
 
     /* The stack and the heap go in 8 MB of PSRAM. */
     . = 0x11000000;
