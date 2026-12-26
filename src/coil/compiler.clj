@@ -284,20 +284,59 @@
       (write-line (first lines))
       (write-lines (rest lines)))))
 
+; Scopes
+;
+; A scope describes one point in the program. It is a list of two items:
+; - the local names that are visible there, each with its distance from the
+;   frame pointer, s0
+; - the depth: how many words are on the stack below the frame pointer
+
+(def top-level '(() 0))
+
+(defn scope-names [scope]
+  (first scope))
+
+(defn scope-depth [scope]
+  (second scope))
+
+; The scope after one more word is pushed on the stack.
+(defn deeper [scope]
+  (list (scope-names scope) (+ 1 (scope-depth scope))))
+
+; The scope after a word is pushed that is the value of a name.
+(defn with-local [name scope]
+  (let [depth (+ 1 (scope-depth scope))
+        entry (list name (* -4 depth))]
+    (list (cons entry (scope-names scope)) depth)))
+
+; Find the entry for a name in a table, or nil. The first item of each entry
+; is its name.
+(defn look-up [name table]
+  (cond
+    (empty? table) nil
+    (= name (first (first table))) (first table)
+    true (look-up name (rest table))))
+
 ; Compiling
 ;
 ; The compiled form of an expression is a list of instructions, which leave
 ; the value of the expression in a0.
+
+(declare compile-expression)
+
+; A mistake in the program matters only if it is reached, so it compiles to
+; code that prints an error and stops.
+(def mistake '((j stop_with_error)))
+
+(def push
+  '((addi sp sp -4)
+    (sw a0 (0 sp))))
 
 ; The assembler works out the tagged form: twice the number, plus 1.
 (defn compile-integer [number]
   (let [tagged (concat (integer-to-characters number)
                        (symbol-to-characters '*2+1))]
     (list (list 'li 'a0 (characters-to-symbol tagged)))))
-
-; A mistake in the program matters only if it is reached, so it compiles to
-; code that prints an error and stops.
-(def mistake '((j stop_with_error)))
 
 ; The numbers are the words that represent these values: see values.inc.
 ; So far, quoted symbols and lists with items cannot be compiled.
@@ -315,50 +354,92 @@
     (compile-constant (first arguments))
     mistake))
 
-(declare compile-expression)
+(defn compile-name [name scope]
+  (let [local (look-up name (scope-names scope))]
+    (if local
+      (list (list 'lw 'a0 (list (second local) 's0)))
+      (list (list 'la 'a1 (list 'global name))
+            '(call load_global)))))
 
-(defn compile-each [expressions]
+(defn compile-each [expressions scope]
   (if (empty? expressions)
     '()
-    (concat (compile-expression (first expressions))
-            (compile-each (rest expressions)))))
+    (concat (compile-expression (first expressions) scope)
+            (compile-each (rest expressions) scope))))
 
 ; The value of the last expression is left in a0.
-(defn compile-body [expressions]
+(defn compile-body [expressions scope]
   (if (empty? expressions)
     (compile-constant nil)
-    (compile-each expressions)))
+    (compile-each expressions scope)))
+
+(defn compile-def [arguments scope]
+  (if (= (length arguments) 2)
+    (if (symbol? (first arguments))
+      (concat (compile-expression (second arguments) scope)
+              (list (list 'la 'a1 (list 'global (first arguments)))
+                    '(sw a0 (0 a1))))
+      mistake)
+    mistake))
 
 ; Clearing bit 3 turns nil into false, which is zero.
-(defn compile-branches [test when-true when-false]
+(defn compile-branches [test when-true when-false scope]
   (let [else-label (new-label)
         end-label  (new-label)]
     (concat
-      (compile-expression test)
+      (compile-expression test scope)
       (list '(andi t0 a0 -9)
             (list 'beqz 't0 else-label))
-      (compile-expression when-true)
+      (compile-expression when-true scope)
       (list (list 'j end-label)
             (list 'label else-label))
-      (compile-expression when-false)
+      (compile-expression when-false scope)
       (list (list 'label end-label)))))
 
 ; Without an else branch, the third argument is nil, which is what we want.
-(defn compile-if [arguments]
+(defn compile-if [arguments scope]
   (if (< 1 (length arguments) 4)
     (compile-branches (first arguments)
                       (second arguments)
-                      (second (rest arguments)))
+                      (second (rest arguments))
+                      scope)
     mistake))
 
 ; Each test but the first belongs to the else branch of the one before it.
-(defn compile-cond [clauses]
+(defn compile-cond [clauses scope]
   (cond
     (empty? clauses) (compile-constant nil)
     (= (length clauses) 1) mistake
     true (compile-branches (first clauses)
                            (second clauses)
-                           (cons 'cond (rest (rest clauses))))))
+                           (cons 'cond (rest (rest clauses)))
+                           scope)))
+
+; Each value stays on the stack while the body runs.
+(defn compile-bindings [bindings body scope]
+  (if (empty? bindings)
+    (compile-body body scope)
+    (concat (compile-expression (second bindings) scope)
+            push
+            (compile-bindings (rest (rest bindings))
+                              body
+                              (with-local (first bindings) scope))
+            '((addi sp sp 4)))))
+
+; Bindings are a list of names, each followed by its value.
+(defn bindings? [items]
+  (cond
+    (seq? items) (cond
+                   (empty? items) true
+                   (empty? (rest items)) false
+                   (symbol? (first items)) (bindings? (rest (rest items)))
+                   true false)
+    true false))
+
+(defn compile-let [arguments scope]
+  (if (bindings? (first arguments))
+    (compile-bindings (first arguments) (rest arguments) scope)
+    mistake))
 
 ; The runtime routine for each primitive. These follow the same convention:
 ; the arguments are on the stack, with the last one on top, and a0 holds
@@ -372,72 +453,53 @@
     (< is_less)
     (= equal)))
 
-; Find the entry for a name in a table like the one above, or nil.
-(defn look-up [name table]
-  (cond
-    (empty? table) nil
-    (= name (first (first table))) (first table)
-    true (look-up name (rest table))))
-
-(defn compile-arguments [arguments]
+(defn compile-arguments [arguments scope]
   (if (empty? arguments)
     '()
-    (concat (compile-expression (first arguments))
-            '((addi sp sp -4)
-              (sw a0 (0 sp)))
-            (compile-arguments (rest arguments)))))
+    (concat (compile-expression (first arguments) scope)
+            push
+            (compile-arguments (rest arguments) (deeper scope)))))
 
-(defn compile-call [name arguments]
+(defn compile-call [name arguments scope]
   (let [entry (look-up name routines)]
     (if entry
-      (concat (compile-arguments arguments)
+      (concat (compile-arguments arguments scope)
               (list (list 'li 'a0 (length arguments))
                     (list 'call (second entry))))
       mistake)))
 
-(defn compile-global [name]
-  (list (list 'la 'a1 (list 'global name))
-        '(call load_global)))
-
-(defn compile-def [name value]
-  (if (symbol? name)
-    (concat (compile-expression value)
-            (list (list 'la 'a1 (list 'global name))
-                  '(sw a0 (0 a1))))
-    mistake))
-
-(defn compile-form [operator arguments]
+(defn compile-form [operator arguments scope]
   (cond
     (= operator 'quote) (compile-quote arguments)
-    (= operator 'do) (compile-body arguments)
-    (= operator 'def) (if (= (length arguments) 2)
-                       (compile-def (first arguments) (second arguments))
-                       mistake)
     (= operator 'declare) (compile-constant nil)
-    (= operator 'if) (compile-if arguments)
-    (= operator 'cond) (compile-cond arguments)
-    true (compile-call operator arguments)))
+    (= operator 'def) (compile-def arguments scope)
+    (= operator 'do) (compile-body arguments scope)
+    (= operator 'if) (compile-if arguments scope)
+    (= operator 'cond) (compile-cond arguments scope)
+    (= operator 'let) (compile-let arguments scope)
+    true (compile-call operator arguments scope)))
 
-(defn compile-expression [expression]
+(defn compile-expression [expression scope]
   (cond
-    (symbol? expression) (compile-global expression)
+    (symbol? expression) (compile-name expression scope)
     (= expression '()) (compile-constant expression)
-    (seq? expression) (compile-form (first expression) (rest expression))
+    (seq? expression) (compile-form (first expression) (rest expression) scope)
     true (compile-constant expression)))
 
-; The global names that the instructions use, without repeats. Only la
-; instructions use them.
+; Whole programs
+
+; Only la instructions refer to global names. List those names once each.
 (defn globals-in [instructions found]
   (if (empty? instructions)
     found
     (let [instruction (first instructions)
-          name        (second (rest instruction))]
-      (cond
-        (= (first instruction) 'la) (globals-in (rest instructions)
-                                                (if (member? name found)
-                                                  found
-                                                  (cons name found)))
-        true (globals-in (rest instructions) found)))))
+          operand     (second (rest instruction))]
+      (globals-in (rest instructions)
+                  (cond
+                    (= (first instruction) 'label) found
+                    (member? operand found) found
+                    (= (first instruction) 'la) (cons operand found)
+                    true found)))))
 
 ; One word of memory for each name. 32 marks a name that is not defined yet.
 (defn define-globals [names]
@@ -448,7 +510,7 @@
             (define-globals (rest names)))))
 
 (defn compile-program [expressions]
-  (let [instructions (compile-each expressions)]
+  (let [instructions (compile-each expressions top-level)]
     (concat
       '((.globl program)
         (label program))
