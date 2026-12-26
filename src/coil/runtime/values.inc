@@ -9,6 +9,9 @@
 # This marks a global name that has no value yet.
         .equ    UNDEFINED, 32
 
+# This marks a cell that the garbage collector has moved.
+        .equ    MOVED, 40
+
 # A pointer to a cell has a tag in its lowest three bits, which are otherwise
 # zero because cells are 8 bytes apart.
         .equ    LIST_TAG, 2

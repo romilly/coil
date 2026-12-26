@@ -29,7 +29,8 @@ RUNTIME_FILES = [
 
 PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
 ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR, "-I", str(RUNTIME)]
-LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv", "-T", str(RUNTIME / "qemu.ld")]
+LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
+LINKER_SCRIPT = ["-T", str(RUNTIME / "qemu.ld")]
 MACHINE = ["-machine", "virt", "-bios", "none"]
 # Connect the emulated UART to standard input and output, and nothing else.
 CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
@@ -40,8 +41,8 @@ END_OF_INPUT = "\x04"
 
 
 class QemuRunner(ProgramRunner):
-    def __init__(self, stack_size: str = "1M") -> None:
-        self.stack_size = stack_size
+    def __init__(self, heap_size: str = "64M") -> None:
+        self.heap_size = heap_size
         self.runtime_folder = TemporaryDirectory()
         folder = Path(self.runtime_folder.name)
         self.runtime = [assemble(RUNTIME / name, folder) for name in RUNTIME_FILES]
@@ -64,9 +65,10 @@ class QemuRunner(ProgramRunner):
         source = folder / "program.s"
         source.write_text(assembly)
         program = folder / "program.elf"
-        stack = f"--defsym=STACK_SIZE={self.stack_size}"
         objects = [assemble(source, folder), *self.runtime]
-        run_tool([*LINK, stack, *objects, "-o", str(program)])
+        # The linker ignores the size unless it comes before the script.
+        layout = [f"--defsym=HEAP_SIZE={self.heap_size}", *LINKER_SCRIPT]
+        run_tool([*LINK, *layout, *objects, "-o", str(program)])
         return program
 
 

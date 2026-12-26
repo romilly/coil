@@ -2,10 +2,10 @@
 
 ENTRY(start)
 
-STACK_SIZE = DEFINED(STACK_SIZE) ? STACK_SIZE : 1M;
+STACK_SIZE = 1M;
 /* The runtime needs some stack of its own after a function is called. */
 STACK_RESERVE = 64K;
-HEAP_SIZE = 64M;
+/* HEAP_SIZE is given on the command line, which must be before this script. */
 
 SECTIONS
 {
@@ -21,7 +21,9 @@ SECTIONS
     . += STACK_SIZE;
     stack_top = .;
 
+    . = ALIGN(8);
     heap_start = .;
+    heap_middle = . + HEAP_SIZE / 2;
     . += HEAP_SIZE;
     heap_end = .;
 }

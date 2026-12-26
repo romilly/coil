@@ -7,6 +7,7 @@ start:
         la      sp, stack_top           # the stack grows down from here
         mv      s0, sp                  # local names are found from here
         la      s1, heap_start          # the next free cell
+        la      s3, heap_middle         # the end of the half that is in use
         j       program
 
 # print_last_value: print the value in a0, unless the program has written

@@ -706,8 +706,13 @@
       (if (empty? expressions)
         '((j stop))
         '((j print_last_value)))
+      ; The garbage collector needs to know where the global names are.
       '((.data)
-        (.balign 4))
-      (define-globals (globals-in instructions '())))))
+        (.balign 4)
+        (.globl globals_start)
+        (.globl globals_end)
+        (label globals_start))
+      (define-globals (globals-in instructions '()))
+      '((label globals_end)))))
 
 (write-lines (compile-program (read-expressions (read-characters))))
