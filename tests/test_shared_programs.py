@@ -102,3 +102,7 @@ def test_let_names_can_use_earlier_ones() -> None:
 
 def test_cond_uses_the_first_true_test() -> None:
     assert_that(Interpreter().run("(cond false 1 (= 2 2) 2 true 3)"), equal_to("2"))
+
+
+def test_empty_program_prints_nothing() -> None:
+    assert_that(Interpreter().run(""), equal_to(""))

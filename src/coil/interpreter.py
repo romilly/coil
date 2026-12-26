@@ -19,7 +19,7 @@ class Interpreter:
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
         values = [self.evaluate(expression, {}) for expression in read_program(source)]
-        return to_text(values[-1])
+        return to_text(values[-1]) if values else ""
 
     def evaluate(self, expression: Expression, local_names: Names) -> Value:
         # A tail call goes round this loop, so it does not use up Python's stack.
