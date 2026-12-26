@@ -275,3 +275,14 @@ def test_list_collects_its_arguments(source: str, expected: str) -> None:
 )
 def test_concat_joins_lists(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(empty? '())", "true"),
+        ("(empty? '(1))", "false"),
+    ],
+)
+def test_empty_list_is_recognised(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

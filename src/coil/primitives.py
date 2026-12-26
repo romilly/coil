@@ -68,6 +68,10 @@ def concat(*lists: Items) -> Items:
     return tuple(chain.from_iterable(lists))
 
 
+def is_empty(items: Items) -> bool:
+    return len(items) == 0
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -93,4 +97,5 @@ PRIMITIVES: Names = {
     "rest": Primitive(rest),
     "list": Primitive(make_list),
     "concat": Primitive(concat),
+    "empty?": Primitive(is_empty),
 }
