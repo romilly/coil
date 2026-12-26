@@ -6,14 +6,14 @@ from dataclasses import dataclass
 from coil.reader import Expression, Symbol
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Primitive:
     """A function that the runtime provides."""
 
     operation: Callable[..., "Value"]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Function:
     """A function written in COIL."""
 

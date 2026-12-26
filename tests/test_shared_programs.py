@@ -334,3 +334,14 @@ def test_integer_is_recognised(source: str, expected: str) -> None:
 )
 def test_lists_are_equal_when_their_items_are(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(= (fn [x] x) (fn [x] x))", "false"),
+        ("(let [f (fn [x] x)] (= f f))", "true"),
+    ],
+)
+def test_function_equals_only_itself(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
