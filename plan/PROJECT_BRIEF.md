@@ -71,9 +71,11 @@ Rules:
 - Arguments are evaluated from left to right. Without this rule, `new-label` could make assembly A and B differ.
 - Integers are 31-bit signed values and wrap on overflow. The Python interpreter must wrap too, because it is the specification.
 - An integer in the source that does not fit in 31 bits is an error. Silently wrapping a number that someone typed would be confusing.
-- An error prints a fixed error line and halts, so that a test can expect it as output.
+- An error prints the line `error` and halts, so that a test can expect it as output.
 - `def` returns the value it defines, so a program that ends with `(def x 5)` prints `5`.
 - An empty program prints nothing.
+- A function prints as `<function>`.
+- The last branch of a `cond` uses `true` as its test. COIL has no keywords, so it has no `:else`.
 
 Left out: vectors, maps, keywords, lazy sequences, macros, Java interop, floating point.
 
@@ -154,7 +156,7 @@ The output is the printed value of the program's last expression.
 ## Open questions
 
 1. **Types.** The first version is dynamically typed. Whether to add static types later is deferred.
-2. **Small details.** The end-of-input marker, the wording of the error line, the names of the text primitives, and the exact tag patterns for lists, symbols and functions.
+2. **Small details.** The end-of-input marker, the names of the text primitives, and the exact tag patterns for lists, symbols and functions.
 
 ## Environment
 
