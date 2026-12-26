@@ -22,3 +22,7 @@ def test_addition_wraps_past_the_largest_integer() -> None:
 
 def test_program_prints_only_its_last_value() -> None:
     assert_that(Interpreter().run("1 2"), equal_to("2"))
+
+
+def test_defined_name_can_be_used_later() -> None:
+    assert_that(Interpreter().run("(def x 5) (+ x 1)"), equal_to("6"))

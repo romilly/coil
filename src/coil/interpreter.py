@@ -10,20 +10,32 @@ INTEGER_COUNT = 2**31
 
 
 class Interpreter:
+    """Remembers global names from one run to the next, which suits a notebook."""
+
+    def __init__(self) -> None:
+        self.global_values: dict[str, int] = {}
+
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
-        values = [evaluate(expression) for expression in read_program(source)]
+        values = [self.evaluate(expression) for expression in read_program(source)]
         return str(values[-1])
 
+    def evaluate(self, expression: Expression) -> int:
+        match expression:
+            case int():
+                return expression
+            case Symbol(name):
+                return self.global_values[name]
+            case [Symbol("def"), Symbol(name), value]:
+                return self.define(name, value)
+            case [Symbol(name), left, right]:
+                return PRIMITIVES[name](self.evaluate(left), self.evaluate(right))
+            case _:
+                raise ValueError(f"Cannot evaluate {expression}")
 
-def evaluate(expression: Expression) -> int:
-    match expression:
-        case int():
-            return expression
-        case [Symbol(name), left, right]:
-            return PRIMITIVES[name](evaluate(left), evaluate(right))
-        case _:
-            raise ValueError(f"Cannot evaluate {expression}")
+    def define(self, name: str, expression: Expression) -> int:
+        self.global_values[name] = self.evaluate(expression)
+        return self.global_values[name]
 
 
 def add(left: int, right: int) -> int:
