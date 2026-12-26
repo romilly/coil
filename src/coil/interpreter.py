@@ -57,9 +57,9 @@ class Interpreter:
                 case [Symbol("cond"), test, result, *others]:
                     otherwise = (Symbol("cond"), *others)
                     expression = (Symbol("if"), test, result, otherwise)
-                case [Symbol("let"), [*bindings], body]:
-                    expression = body
+                case [Symbol("let"), [*bindings], *body]:
                     local_names = self.bind(bindings, local_names)
+                    expression = self.start_body(body, local_names)
                 case [function, *arguments]:
                     callee = self.evaluate(function, local_names)
                     values = [self.evaluate(item, local_names) for item in arguments]

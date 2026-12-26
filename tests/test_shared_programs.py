@@ -435,3 +435,14 @@ def test_list_functions_treat_nil_as_empty(source: str, expected: str) -> None:
 )
 def test_function_body_may_hold_several_expressions(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(let [x 1] (def z 7) (+ x z))", "8"),
+        ("(let [x 1])", "nil"),
+    ],
+)
+def test_let_body_may_hold_several_expressions(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
