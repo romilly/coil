@@ -148,7 +148,7 @@ This sketch shows the intended style:
 
 - Values are tagged in their low bits. An integer has low bit 1, leaving 31 bits for the number. Pointers have `010` in their low three bits for a list, `100` for a symbol and `110` for a function.
 - `false` is the word 0, `nil` is 8, `true` is 16 and the empty list is 24. The integer 0 is stored as 1, so it still counts as true.
-- Cells are handed out in order. Until there is a garbage collector, running out of them is an error.
+- Cells are handed out in order. If there are none left even after collecting garbage, that is an error.
 - Every heap object is a cell of two 32-bit words (8 bytes), so the collector needs no size headers. A closure is a cell holding a code address and a list of captured values.
 - Use a simple copying collector. It halves the usable heap but is easy to explain.
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
@@ -156,6 +156,15 @@ This sketch shows the intended style:
 - QEMU's generic RISC-V board has a different UART from the Pico, so each has its own small console file.
 - A UART has no end of file, so character code 4, "end of transmission", marks the end of the input.
 - Every call to a function written in COIL checks that there is stack left. Running out is an error.
+
+### The garbage collector
+
+- The heap has two halves, and only one is in use. When it is full, the collector copies every cell that can still be reached to the other half, and the program carries on there.
+- It starts from the words on the stack and the words of the global names. The compiler marks where the global names start and end.
+- It then goes through the copied cells in order, copying whatever they point to, until none are left.
+- A cell that has been copied is marked with the word 40, followed by its new address, so that it is copied only once.
+- A runtime routine must not hold a pointer only in a register when it makes a cell, because the collector would not see it. The two words passed to `make_cell` are safe.
+- A build option makes the collector run every time a cell is made, for testing.
 
 ## Main risks
 
