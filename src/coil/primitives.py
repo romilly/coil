@@ -12,7 +12,8 @@ def add(left: int, right: int) -> int:
 
 
 def equal(left: Value, right: Value) -> bool:
-    return left == right
+    # Python treats True as 1 and False as 0, so compare the types as well.
+    return type(left) is type(right) and left == right
 
 
 def wrap(number: int) -> int:
