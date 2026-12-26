@@ -1,0 +1,58 @@
+"""Compiles COIL programs and runs them on an emulated RISC-V processor."""
+
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from coil.interpreter import Interpreter
+from coil.ports.program_runner import ProgramRunner
+
+SOURCE_FOLDER = Path(__file__).parent.parent
+COMPILER = SOURCE_FOLDER / "compiler.clj"
+RUNTIME = SOURCE_FOLDER / "runtime"
+RUNTIME_FILES = ["start.s", "print_integer.s", "console_qemu.s"]
+
+ASSEMBLE = ["riscv64-unknown-elf-as", "-march=rv32imac", "-mabi=ilp32"]
+LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv", "-T", str(RUNTIME / "qemu.ld")]
+MACHINE = ["-machine", "virt", "-bios", "none"]
+# Connect the emulated UART to standard input and output, and nothing else.
+CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
+EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
+
+
+class QemuRunner(ProgramRunner):
+    def run(self, source: str, input_text: str = "") -> str:
+        with TemporaryDirectory() as folder:
+            program = build(compile_to_assembly(source), Path(folder))
+            return run_tool([*EMULATE, "-kernel", str(program)], input_text)
+
+
+def compile_to_assembly(source: str) -> str:
+    return Interpreter().run_unguarded(COMPILER.read_text(), source)
+
+
+def build(assembly: str, folder: Path) -> Path:
+    """Assemble and link the program with the runtime."""
+    program_source = folder / "program.s"
+    program_source.write_text(assembly)
+    sources = [program_source, *(RUNTIME / name for name in RUNTIME_FILES)]
+    objects = [assemble(source, folder) for source in sources]
+    program = folder / "program.elf"
+    run_tool([*LINK, *objects, "-o", str(program)])
+    return program
+
+
+def assemble(source: Path, folder: Path) -> str:
+    """Assemble one file on its own, so that its labels stay private."""
+    object_file = str(folder / source.with_suffix(".o").name)
+    run_tool([*ASSEMBLE, str(source), "-o", object_file])
+    return object_file
+
+
+def run_tool(command: list[str], input_text: str = "") -> str:
+    result = subprocess.run(
+        command, input=input_text, capture_output=True, text=True, timeout=20
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"{command[0]} failed:\n{result.stderr}")
+    return result.stdout

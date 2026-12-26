@@ -4,6 +4,7 @@ import sys
 from collections.abc import Sequence
 
 from coil.console import Console
+from coil.ports.program_runner import ProgramRunner
 from coil.primitives import PRIMITIVES, label_maker, on_integers
 from coil.reader import Expression, Symbol, read_program
 from coil.values import Function, Names, Primitive, Value, to_text
@@ -12,7 +13,7 @@ from coil.values import Function, Names, Primitive, Value, to_text
 sys.setrecursionlimit(100_000)
 
 
-class Interpreter:
+class Interpreter(ProgramRunner):
     """Remembers global names from one run to the next, which suits a notebook."""
 
     def __init__(self) -> None:
@@ -24,7 +25,6 @@ class Interpreter:
         }
 
     def run(self, source: str, input_text: str = "") -> str:
-        """Return what the program writes, or else the value of its last expression."""
         try:
             return self.run_unguarded(source, input_text)
         except Exception:
