@@ -664,6 +664,8 @@
     (* multiply_value)
     (quot quotient_value)
     (rem remainder_value)
+    (bit-and bit_and_value)
+    (bit-or bit_or_value)
     (< is_less_value)
     (= equal_value)
     (cons cons_value)

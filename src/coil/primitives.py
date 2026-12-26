@@ -35,6 +35,20 @@ def remainder(left: int, right: int) -> int:
     return -size if left < 0 else size
 
 
+def bit_and(first: int, second: int, *others: int) -> int:
+    result = first & second
+    for other in others:
+        result &= other
+    return result
+
+
+def bit_or(first: int, second: int, *others: int) -> int:
+    result = first | second
+    for other in others:
+        result |= other
+    return result
+
+
 def is_less(first: int, *others: int) -> bool:
     """Say whether each number is less than the next one."""
     return all(left < right for left, right in pairwise((first, *others)))
@@ -136,6 +150,8 @@ PRIMITIVES: Names = {
     "*": on_integers(multiply),
     "quot": on_integers(quotient),
     "rem": on_integers(remainder),
+    "bit-and": on_integers(bit_and),
+    "bit-or": on_integers(bit_or),
     "<": on_integers(is_less),
     "=": Primitive(equal),
     "cons": Primitive(cons),

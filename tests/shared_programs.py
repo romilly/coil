@@ -181,6 +181,13 @@ PROGRAMS: dict[str, str] = {
     # Using a function before it is defined
     "(declare f) (defn g [] (f)) (defn f [] 5) (g)": "5",
     "(defn skip [n] (if (= n 0) (new-label) (do (new-label) (skip (- n 1))))) (skip 119)": "L120",
+    # Bits
+    "(bit-and 12 10)": "8",
+    "(bit-and 15 7 3)": "3",
+    "(bit-and -4 4095)": "4092",
+    "(bit-or 12 10)": "14",
+    "(bit-or 1 2 4)": "7",
+    "(bit-or -8 1)": "-7",
     # Mistakes
     "missing": "error",
     "missing 1": "error",
@@ -202,6 +209,8 @@ PROGRAMS: dict[str, str] = {
     "(quot 1 0)": "error",
     "(rem 1 0)": "error",
     "(quot 1 2 3)": "error",
+    "(bit-and 1)": "error",
+    "(bit-or 1 true)": "error",
     "(if true)": "error",
     "(cond false)": "error",
     "(quote a b)": "error",

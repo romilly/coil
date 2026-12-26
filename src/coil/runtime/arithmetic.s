@@ -1,4 +1,4 @@
-# Arithmetic and comparison. The word for the number n is 2n + 1.
+# Arithmetic, bit operations and comparison. The word for the number n is 2n + 1.
 
         .include "primitives.inc"
 
@@ -84,6 +84,30 @@ tag_integer:
         slli    a0, a0, 1
         addi    a0, a0, 1
         ret
+
+# bit_and and bit_or: the tag bits are all 1, so the result has its tag too.
+# Both need at least two numbers, as in Clojure.
+        primitive bit_and
+        li      t0, 2
+        blt     a0, t0, stop_with_error
+        li      a1, -1                  # the result: every bit is 1 so far
+bit_and_next:
+        beqz    a0, return_a1
+        pop_integer t0
+        and     a1, a1, t0
+        addi    a0, a0, -1
+        j       bit_and_next
+
+        primitive bit_or
+        li      t0, 2
+        blt     a0, t0, stop_with_error
+        li      a1, 0                   # the result: every bit is 0 so far
+bit_or_next:
+        beqz    a0, return_a1
+        pop_integer t0
+        or      a1, a1, t0
+        addi    a0, a0, -1
+        j       bit_or_next
 
 # is_less: look at the numbers from last to first, comparing each one with the
 # number after it. Tagging does not change their order.
