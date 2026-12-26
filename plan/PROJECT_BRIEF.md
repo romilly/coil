@@ -47,7 +47,7 @@ Special forms: `def`, `defn`, `declare`, `do`, `fn`, `if`, `cond`, `let`, `quote
 
 Values: integers, symbols, lists, functions, `true`, `false`, `nil`.
 
-Starting primitives: `cons`, `first`, `rest`, `list`, `concat`, `empty?`, `seq?`, `symbol?`, `integer?`, `+`, `-`, `*`, `quot`, `rem`, `<`, `=`.
+Starting primitives: `cons`, `first`, `rest`, `list`, `concat`, `empty?`, `seq?`, `symbol?`, `integer?`, `+`, `-`, `*`, `quot`, `rem`, `bit-and`, `bit-or`, `bit-shift-left`, `bit-shift-right`, `<`, `=`.
 
 Primitives for text and labels. Clojure does not have these, so the Clojure tests define them.
 
@@ -78,7 +78,7 @@ Rules:
 - Every tail call is compiled as a jump, so there is no `recur`.
 - Global names are looked up when used, so functions can refer to later ones.
 - `=` compares lists by structure, as in Clojure.
-- `+`, `-`, `*`, `<` and `=` accept as many arguments as they do in Clojure, so `(+ 1 2 3)` is `6`, `(+)` is `0` and `(- 5)` is `-5`. `quot` and `rem` take exactly two.
+- `+`, `-`, `*`, `<` and `=` accept as many arguments as they do in Clojure, so `(+ 1 2 3)` is `6`, `(+)` is `0` and `(- 5)` is `-5`. `bit-and` and `bit-or` need at least two. `quot`, `rem` and the shifts take exactly two. As in Clojure, only the lowest 6 bits of the amount of a shift count.
 - Arguments are evaluated from left to right. Without this rule, `new-label` could make assembly A and B differ.
 - Integers are 31-bit signed values and wrap on overflow. The Python interpreter must wrap too, because it is the specification.
 - An integer in the source that does not fit in 31 bits is an error. Silently wrapping a number that someone typed would be confusing.
@@ -170,6 +170,18 @@ This sketch shows the intended style:
 - A runtime routine must not hold a pointer only in a register when it makes a cell, because the collector would not see it. The two words passed to `make_cell` are safe.
 - A build option makes the collector run every time a cell is made, for testing.
 - Measured on 26 December 2026: the compiler can compile itself in a heap of 2304 KB, counting both halves, but not in 2176 KB. It needs a stack of between 576 KB and 640 KB, so the stack cannot go in the 520 KB of SRAM. Its code takes about 40 KB. That suits the Pico Plus 2, but a plain Pico 2 would need a much more economical compiler.
+
+### The assembler
+
+- `assembler.clj` is a separate COIL program. It reads the assembly that the compiler writes, and handles nothing else. It writes the machine code as text: one line of 8 hexadecimal digits for each 32-bit word.
+- The first line of its input is the address where the program will go. Then come the runtime's names and addresses, as lines such as `.equ stop,536870912`.
+- The first pass gives every label an address, and turns each line into something smaller than its text. The second pass writes the code. The size of each instruction depends only on its own line.
+- A COIL integer has 31 bits, so each 32-bit word is made as two halves of 16 bits.
+- Compressed instructions are not used.
+- `.data` and `.balign 4` need no action, because everything is a whole number of words, and the data follows the code.
+- A branch that is out of range is an error. If a program ever needs one, change the compiler to write a branch around a jump.
+- The GNU assembler and linker must give the same machine code, with compression and relaxation turned off.
+- Each program will begin with a header of three words: the addresses of its first instruction, and of the start and end of its global names. A runtime that was built on its own can then find them.
 
 ## Main risks
 
