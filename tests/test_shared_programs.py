@@ -322,3 +322,15 @@ def test_symbol_is_recognised(source: str, expected: str) -> None:
 )
 def test_integer_is_recognised(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(= '(1 (a)) (list 1 (list 'a)))", "true"),
+        ("(= '(1 2) '(1))", "false"),
+        ("(= '(0) '(false))", "false"),
+    ],
+)
+def test_lists_are_equal_when_their_items_are(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

@@ -45,6 +45,8 @@ def equal(first: Value, *others: Value) -> bool:
 
 
 def is_same(left: Value, right: Value) -> bool:
+    if isinstance(left, tuple) and isinstance(right, tuple):
+        return len(left) == len(right) and all(map(is_same, left, right))
     # Python treats True as 1 and False as 0, so compare the types as well.
     return type(left) is type(right) and left == right
 
