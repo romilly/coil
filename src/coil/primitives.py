@@ -81,12 +81,16 @@ def is_symbol(value: Value) -> bool:
     return isinstance(value, Symbol)
 
 
+def is_integer(value: Value) -> bool:
+    # Python counts true and false as integers, but COIL does not.
+    return type(value) is int
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
     def checked_operation(*values: Value) -> Value:
-        # Python would accept true and false, because it counts them as integers.
-        if any(type(value) is not int for value in values):
+        if not all(is_integer(value) for value in values):
             raise ValueError(f"Not all integers: {values}")
         return operation(*values)
 
@@ -109,4 +113,5 @@ PRIMITIVES: Names = {
     "empty?": Primitive(is_empty),
     "seq?": Primitive(is_list),
     "symbol?": Primitive(is_symbol),
+    "integer?": Primitive(is_integer),
 }

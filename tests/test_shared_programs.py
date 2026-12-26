@@ -310,3 +310,15 @@ def test_list_is_a_seq(source: str, expected: str) -> None:
 )
 def test_symbol_is_recognised(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(integer? 5)", "true"),
+        ("(integer? 'a)", "false"),
+        ("(integer? true)", "false"),
+    ],
+)
+def test_integer_is_recognised(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
