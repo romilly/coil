@@ -1,10 +1,14 @@
-# The first code to run. It runs the compiled program, prints the result
-# and stops.
+# The first code to run. It starts the compiled program, which ends by
+# jumping to print_last_value, or to stop if there is nothing to print.
 
         .section .text.start
         .globl start
 start:
         la      sp, stack_top           # the stack grows down from here
-        call    program                 # leaves the result in a0
+        j       program
+
+# print_last_value: print the value in a0, then stop.
+        .globl print_last_value
+print_last_value:
         call    print_integer
-        call    stop
+        j       stop

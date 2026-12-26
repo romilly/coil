@@ -202,4 +202,12 @@ RUNS: dict[tuple[str, str], str] = {
 } | PROGRAMS_WITH_INPUT
 
 # The programs that the compiler can handle so far.
-COMPILED_SO_FAR = ["42", "+5", "-1073741824"]
+COMPILED_SO_FAR = [
+    "42",
+    "+5",
+    "-1073741824",
+    "1 2",
+    "",
+    "1 ; one\n2",
+    "; only a comment",
+]
