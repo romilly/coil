@@ -90,3 +90,7 @@ def test_quotient_rounds_towards_zero() -> None:
 
 def test_remainder_has_the_sign_of_the_first_number() -> None:
     assert_that(Interpreter().run("(rem -7 2)"), equal_to("-1"))
+
+
+def test_smaller_integer_is_less_than_a_larger_one() -> None:
+    assert_that(Interpreter().run("(< -1 1)"), equal_to("true"))

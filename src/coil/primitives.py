@@ -30,6 +30,10 @@ def remainder(left: int, right: int) -> int:
     return -size if left < 0 else size
 
 
+def is_less(left: int, right: int) -> bool:
+    return left < right
+
+
 def equal(left: Value, right: Value) -> bool:
     # Python treats True as 1 and False as 0, so compare the types as well.
     return type(left) is type(right) and left == right
@@ -46,5 +50,6 @@ PRIMITIVES: Names = {
     "*": Primitive(multiply),
     "quot": Primitive(quotient),
     "rem": Primitive(remainder),
+    "<": Primitive(is_less),
     "=": Primitive(equal),
 }
