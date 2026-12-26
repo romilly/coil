@@ -10,9 +10,9 @@
 
         .text
 
-# write_character: send the character code in a0. Uses t0 and t1.
-        .globl write_character
-write_character:
+# send_character: send the character code in a0. Uses t0 and t1.
+        .globl send_character
+send_character:
         li      t0, UART
 wait_until_ready:
         lbu     t1, UART_STATUS(t0)

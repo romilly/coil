@@ -409,4 +409,10 @@ COMPILED_SO_FAR = [
     "(defn adder [n] (fn [x] (+ x n))) (list ((adder 1) 1) ((adder 10) 1))",
     "(defn f [n] (let [g (fn [m] (if (= m 0) n (f m)))] (g (- n 1)))) (f 5)",
     "((fn [f] (f f)) (fn [f] (do (f f) 1)))",
+    "(write-character 65)",
+    "(write-character 72) (write-character 105) 7",
+    "(if (write-character 65) (write-character 66) (write-character 67))",
+    "(write-character 65) missing",
+    "(write-character true)",
+    "(do (write-character 65) (write-character 66))",
 ]

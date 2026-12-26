@@ -45,7 +45,7 @@ print_list:
         sw      s2, 0(sp)
         mv      s2, a0
         li      a0, '('
-        call    write_character
+        call    send_character
 print_next_item:
         lw      a0, FIRST(s2)
         call    print_value
@@ -53,11 +53,11 @@ print_next_item:
         li      t0, EMPTY_LIST
         beq     s2, t0, print_list_done
         li      a0, ' '
-        call    write_character
+        call    send_character
         j       print_next_item
 print_list_done:
         li      a0, ')'
-        call    write_character
+        call    send_character
         lw      s2, 0(sp)
         lw      ra, 4(sp)
         addi    sp, sp, 8
@@ -74,7 +74,7 @@ print_symbol_next:
         beq     s2, t0, print_symbol_done
         lw      a0, FIRST(s2)
         srai    a0, a0, 1               # remove the tag bit
-        call    write_character
+        call    send_character
         lw      s2, REST(s2)
         j       print_symbol_next
 print_symbol_done:
@@ -84,7 +84,7 @@ print_symbol_done:
         ret
 
 # print_text: print the characters from address a1, up to a zero byte.
-# It keeps its place in s0, which write_character does not change.
+# It keeps its place in s0, which send_character does not change.
         .globl print_text
 print_text:
         addi    sp, sp, -16
@@ -94,7 +94,7 @@ print_text:
 print_next_character:
         lbu     a0, 0(s0)
         beqz    a0, print_text_done
-        call    write_character
+        call    send_character
         addi    s0, s0, 1
         j       print_next_character
 print_text_done:
@@ -113,7 +113,7 @@ print_integer:
         sw      ra, 12(sp)
         sw      a0, 8(sp)
         li      a0, '-'
-        call    write_character
+        call    send_character
         lw      a0, 8(sp)
         lw      ra, 12(sp)
         addi    sp, sp, 16
@@ -133,7 +133,7 @@ print_digits:
 print_last_digit:
         lw      a0, 8(sp)
         addi    a0, a0, '0'
-        call    write_character
+        call    send_character
         lw      ra, 12(sp)
         addi    sp, sp, 16
         ret

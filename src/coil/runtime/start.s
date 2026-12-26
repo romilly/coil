@@ -9,8 +9,11 @@ start:
         la      s1, heap_start          # the next free cell
         j       program
 
-# print_last_value: print the value in a0, then stop.
+# print_last_value: print the value in a0, unless the program has written
+# something itself. Then stop.
         .globl print_last_value
 print_last_value:
+        lw      t0, has_written
+        bnez    t0, stop
         call    print_value
         j       stop

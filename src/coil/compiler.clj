@@ -674,7 +674,8 @@
     (symbol? is_symbol_value)
     (integer? is_integer_value)
     (symbol-to-characters symbol_to_characters_value)
-    (characters-to-symbol characters_to_symbol_value)))
+    (characters-to-symbol characters_to_symbol_value)
+    (write-character write_character_value)))
 
 ; 32 marks a name that has no value yet.
 (defn starting-value [name]

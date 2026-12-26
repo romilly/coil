@@ -20,6 +20,7 @@ RUNTIME_FILES = [
     "symbols.s",
     "kinds.s",
     "equality.s",
+    "text.s",
     "arithmetic.s",
     "print_value.s",
     "console_qemu.s",
