@@ -131,6 +131,12 @@ PROGRAMS: dict[str, str] = {
     "(integer? 5)": "true",
     "(integer? 'a)": "false",
     "(integer? true)": "false",
+    # Writing. The last value is printed only if nothing was written
+    "(write-character 65)": "A",
+    "(write-character 72) (write-character 105) 7": "Hi",
+    "(if (write-character 65) (write-character 66) (write-character 67))": "AC",
+    "(write-character 65) missing": "Aerror",
+    "(write-character true)": "error",
     # Mistakes
     "missing": "error",
     "missing 1": "error",

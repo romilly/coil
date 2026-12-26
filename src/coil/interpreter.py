@@ -3,7 +3,8 @@
 import sys
 from collections.abc import Sequence
 
-from coil.primitives import PRIMITIVES
+from coil.console import Console
+from coil.primitives import PRIMITIVES, on_integers
 from coil.reader import Expression, Symbol, read_program
 from coil.values import Function, Names, Primitive, Value, to_text
 
@@ -15,20 +16,25 @@ class Interpreter:
     """Remembers global names from one run to the next, which suits a notebook."""
 
     def __init__(self) -> None:
-        self.global_names: Names = dict(PRIMITIVES)
+        self.console = Console()
+        self.global_names: Names = PRIMITIVES | {
+            "write-character": on_integers(self.console.write_character),
+        }
 
     def run(self, source: str) -> str:
-        """Return the printed value of the program's last expression."""
+        """Return what the program writes, or else the value of its last expression."""
         try:
             return self.run_unguarded(source)
         except Exception:
             # Every faulty program prints the same line, as compiled code does.
-            return "error"
+            return self.console.written + "error"
 
     def run_unguarded(self, source: str) -> str:
         """Like run, but a faulty program raises an exception that explains why."""
+        self.console.start()
         values = [self.evaluate(expression, {}) for expression in read_program(source)]
-        return to_text(values[-1]) if values else ""
+        last_value = to_text(values[-1]) if values else ""
+        return self.console.written or last_value
 
     def evaluate(self, expression: Expression, local_names: Names) -> Value:
         # A tail call goes round this loop, so it does not use up Python's stack.
