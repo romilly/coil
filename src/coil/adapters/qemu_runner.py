@@ -3,35 +3,20 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from coil.adapters.program_builder import (
-    ProgramBuilder,
-    compile_to_assembly,
-    run_tool,
-)
-from coil.ports.program_runner import ProgramRunner
+from coil.adapters.compiling_runner import CompilingRunner
+from coil.adapters.program_builder import END_OF_INPUT, ProgramBuilder, run_tool
 
 MACHINE = ["-machine", "virt", "-bios", "none"]
 # Connect the emulated UART to standard input and output, and nothing else.
 CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
 EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
-# A UART has no end of file, so the runtime looks for this character.
-END_OF_INPUT = "\x04"
 
-
-class QemuRunner(ProgramRunner):
+class QemuRunner(CompilingRunner):
     def __init__(self, heap_size: str = "64M", always_collect: bool = False) -> None:
         self.builder = ProgramBuilder(
             "console_qemu.s", "qemu.ld", heap_size, always_collect
         )
-
-    def run(self, source: str, input_text: str = "") -> str:
-        try:
-            assembly = compile_to_assembly(source)
-        except Exception:
-            # The compiler could not read the program.
-            return "error"
-        return self.run_assembly(assembly, input_text)
 
     def run_assembly(self, assembly: str, input_text: str = "") -> str:
         with TemporaryDirectory() as folder:

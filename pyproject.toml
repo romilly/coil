@@ -31,7 +31,7 @@ test = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-coil = ["*.clj", "runtime/*"]
+coil = ["*.clj", "runtime/*", "adapters/*.cfg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

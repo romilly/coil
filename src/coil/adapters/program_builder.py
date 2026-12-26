@@ -29,6 +29,9 @@ PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
 ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR, "-I", str(RUNTIME)]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
 
+# The runtime looks for this character, because a UART has no end of file.
+END_OF_INPUT = "\x04"
+
 
 class ProgramBuilder:
     """Builds programs for one board, which has its own console and memory layout."""
@@ -80,3 +83,9 @@ def run_tool(command: list[str], input_text: str = "") -> str:
     if result.returncode != 0:
         raise RuntimeError(f"{command[0]} failed:\n{result.stderr}")
     return result.stdout
+
+
+def find_labels(program: Path) -> dict[str, int]:
+    """Return the address of every global label in a program."""
+    lines = run_tool(["riscv64-unknown-elf-nm", "-g", str(program)]).splitlines()
+    return {name: int(address, 16) for address, _, name in map(str.split, lines)}
