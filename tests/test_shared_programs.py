@@ -82,3 +82,7 @@ def test_subtraction() -> None:
 
 def test_multiplication_wraps() -> None:
     assert_that(Interpreter().run("(* 1073741823 2)"), equal_to("-2"))
+
+
+def test_quotient_rounds_towards_zero() -> None:
+    assert_that(Interpreter().run("(quot -7 2)"), equal_to("-3"))

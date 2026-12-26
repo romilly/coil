@@ -19,6 +19,12 @@ def multiply(left: int, right: int) -> int:
     return wrap(left * right)
 
 
+def quotient(left: int, right: int) -> int:
+    # Python rounds down, but Clojure and RISC-V round towards zero.
+    size = abs(left) // abs(right)
+    return wrap(size if (left < 0) == (right < 0) else -size)
+
+
 def equal(left: Value, right: Value) -> bool:
     # Python treats True as 1 and False as 0, so compare the types as well.
     return type(left) is type(right) and left == right
@@ -33,5 +39,6 @@ PRIMITIVES: Names = {
     "+": Primitive(add),
     "-": Primitive(subtract),
     "*": Primitive(multiply),
+    "quot": Primitive(quotient),
     "=": Primitive(equal),
 }
