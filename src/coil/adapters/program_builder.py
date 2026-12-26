@@ -8,6 +8,7 @@ from coil.interpreter import Interpreter
 
 SOURCE_FOLDER = Path(__file__).parent.parent
 COMPILER = SOURCE_FOLDER / "compiler.clj"
+ASSEMBLER = SOURCE_FOLDER / "assembler.clj"
 RUNTIME = SOURCE_FOLDER / "runtime"
 RUNTIME_FILES = [
     "start.s",
