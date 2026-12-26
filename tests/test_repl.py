@@ -1,3 +1,5 @@
+import subprocess
+import sys
 from _thread import interrupt_main
 from threading import Timer
 
@@ -124,3 +126,15 @@ def test_control_c_stops_a_program_that_never_ends() -> None:
     Timer(0.2, interrupt_main).start()
     screen = screen_after("(defn loop [] (loop))", "(loop)", "5")
     assert_that(screen[3:], equal_to(["", "stopped", "coil> 5", "5"]))
+
+
+def test_repl_runs_as_a_command() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "coil"],
+        input="(+ 1 2)\n",
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    # The terminal would show what was typed, so it is not in the output.
+    assert_that(result.stdout.splitlines()[1:], equal_to(["coil> 3", "coil> "]))
