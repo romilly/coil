@@ -287,8 +287,11 @@
 ; Scopes
 ;
 ; A scope describes one point in the program. It is a list of three items:
-; - the local names that are visible there, each with its distance from the
-;   frame pointer, s0
+; - the local names that are visible there. For a name on the stack, the entry
+;   is (name offset), where the offset is from the frame pointer, s0. For a
+;   captured name, it is (name captured index offset), where the index is the
+;   place in the list of captured values, and the offset is that of the
+;   function holding the list
 ; - the depth: how many words are on the stack below the frame pointer
 ; - for the last thing that a function does, the count of the function's
 ;   parameters, and nil everywhere else. A call there is a tail call
@@ -382,10 +385,29 @@
     (compile-constant (first arguments))
     mistake))
 
+; Step along the list in a0.
+(defn skip-items [count]
+  (if (= count 0)
+    '()
+    (cons '(lw a0 (2 a0)) (skip-items (- count 1)))))
+
+; Fetch the function, then its list of captured values, then one item of that.
+; The distances allow for the tags of the pointers: see values.inc.
+(defn compile-captured [index offset]
+  (concat (list (list 'lw 'a0 (list offset 's0))
+                '(lw a0 (-2 a0)))
+          (skip-items index)
+          '((lw a0 (-2 a0)))))
+
+(defn compile-local [place]
+  (if (= (first place) 'captured)
+    (compile-captured (second place) (second (rest place)))
+    (list (list 'lw 'a0 (list (first place) 's0)))))
+
 (defn compile-name [name scope]
   (let [local (look-up name (scope-names scope))]
     (if local
-      (list (list 'lw 'a0 (list (second local) 's0)))
+      (compile-local (rest local))
       (list (list 'la 'a1 (list 'global name))
             '(call load_global)))))
 
@@ -518,13 +540,21 @@
                      (- offset 4)
                      (cons (list (first parameters) offset) names))))
 
-(defn function-scope [parameters]
-  (let [count (length parameters)]
-    (list (parameter-names parameters (* 4 (+ 1 count)) '())
+; Every local name that is visible where a function is made is captured.
+(defn captured-names [names index offset]
+  (if (empty? names)
+    '()
+    (cons (list (first (first names)) 'captured index offset)
+          (captured-names (rest names) (+ index 1) offset))))
+
+(defn function-scope [parameters outer-names]
+  (let [count    (length parameters)
+        captured (captured-names outer-names 0 (* 4 (+ 2 count)))]
+    (list (parameter-names parameters (* 4 (+ 1 count)) captured)
           0
           count)))
 
-(defn compile-function-body [parameters body]
+(defn compile-function-body [parameters body outer-names]
   (let [count (length parameters)]
     (concat
       '((addi sp sp -8)
@@ -533,7 +563,7 @@
         (mv s0 sp))
       (list (list 'li 'a1 count)
             '(call check_argument_count))
-      (compile-body body (function-scope parameters))
+      (compile-body body (function-scope parameters outer-names))
       '((mv sp s0)
         (lw s0 (0 sp))
         (lw ra (4 sp)))
@@ -551,23 +581,34 @@
     (all-symbols? items)
     false))
 
+(defn names-of [entries]
+  (if (empty? entries)
+    '()
+    (cons (first (first entries)) (names-of (rest entries)))))
+
+; Make a list of the values of the names.
+(defn compile-captures [names scope]
+  (concat (compile-arguments names scope)
+          (list (list 'li 'a0 (length names))
+                '(call make_list))))
+
 ; The code of a function sits in the middle of the code that makes it, which
-; has to jump over it. So far, functions capture no values.
-(defn compile-function [parameters body]
+; has to jump over it.
+(defn compile-function [parameters body scope]
   (let [code-label (new-label)
         end-label  (new-label)]
     (concat
       (list (list 'j end-label)
             (list 'label code-label))
-      (compile-function-body parameters body)
-      (list (list 'label end-label)
-            '(li a0 24)
-            (list 'la 'a1 code-label)
+      (compile-function-body parameters body (scope-names scope))
+      (list (list 'label end-label))
+      (compile-captures (names-of (scope-names scope)) scope)
+      (list (list 'la 'a1 code-label)
             '(call make_function)))))
 
-(defn compile-fn [arguments]
+(defn compile-fn [arguments scope]
   (if (parameters? (first arguments))
-    (compile-function (first arguments) (rest arguments))
+    (compile-function (first arguments) (rest arguments) scope)
     mistake))
 
 (defn compile-defn [arguments scope]
@@ -579,7 +620,7 @@
     (= operator 'declare) (compile-constant nil)
     (= operator 'def) (compile-def arguments scope)
     (= operator 'defn) (compile-defn arguments scope)
-    (= operator 'fn) (compile-fn arguments)
+    (= operator 'fn) (compile-fn arguments scope)
     (= operator 'do) (compile-body arguments scope)
     (= operator 'if) (compile-if arguments scope)
     (= operator 'cond) (compile-cond arguments scope)
