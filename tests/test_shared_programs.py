@@ -209,3 +209,16 @@ def test_quoted_symbol_is_not_evaluated() -> None:
 )
 def test_apostrophe_is_short_for_quote(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("'(a (b 1) true)", "(a (b 1) true)"),
+        ("'()", "()"),
+        ("''a", "(quote a)"),
+        ("'[a b]", "(a b)"),
+    ],
+)
+def test_quoted_list_prints_its_items(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

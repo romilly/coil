@@ -37,7 +37,7 @@ class Interpreter:
                     return expression
                 case Symbol(name):
                     return self.look_up(name, local_names)
-                case [Symbol("quote"), Symbol() as quoted]:
+                case [Symbol("quote"), quoted]:
                     return quoted
                 case [Symbol("def"), Symbol(name), value]:
                     return self.define(name, value, local_names)

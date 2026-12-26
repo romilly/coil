@@ -26,7 +26,7 @@ class Function:
         return self.names_around_it | own_names
 
 
-type Value = int | bool | Symbol | Primitive | Function
+type Value = int | bool | Symbol | Primitive | Function | tuple[Value, ...]
 type Names = dict[str, Value]
 
 
@@ -37,6 +37,8 @@ def to_text(value: Value) -> str:
         return "false"
     if isinstance(value, Function | Primitive):
         return "<function>"
+    if isinstance(value, tuple):
+        return "(" + " ".join(to_text(item) for item in value) + ")"
     if isinstance(value, Symbol):
         return value.name
     return str(value)
