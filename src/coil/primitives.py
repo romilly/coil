@@ -52,6 +52,10 @@ def cons(item: Value, items: Items) -> Items:
     return (item, *items)
 
 
+def first(items: Items) -> Value:
+    return items[0]
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -73,4 +77,5 @@ PRIMITIVES: Names = {
     "<": on_integers(is_less),
     "=": Primitive(equal),
     "cons": Primitive(cons),
+    "first": Primitive(first),
 }
