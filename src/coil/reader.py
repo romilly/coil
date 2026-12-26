@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from coil.integers import check_range
+
 # Square brackets make an ordinary list. They only help the human reader.
 CLOSING_BRACKETS = {"(": ")", "[": "]"}
 
@@ -50,6 +52,7 @@ def read_atom(token: str) -> Expression:
     if token == "false":
         return False
     try:
-        return int(token)
+        number = int(token)
     except ValueError:
         return Symbol(token)
+    return check_range(number)

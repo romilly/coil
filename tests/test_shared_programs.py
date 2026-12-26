@@ -126,3 +126,7 @@ def test_empty_program_prints_nothing() -> None:
 )
 def test_faulty_program_prints_error(source: str) -> None:
     assert_that(Interpreter().run(source), equal_to("error"))
+
+
+def test_integer_too_large_for_31_bits_is_an_error() -> None:
+    assert_that(Interpreter().run("1073741824"), equal_to("error"))
