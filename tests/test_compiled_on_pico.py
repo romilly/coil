@@ -6,8 +6,17 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from coil.adapters.pico_runner import PicoRunner
-from coil.adapters.program_builder import ASSEMBLER, COMPILER, compile_to_assembly
+from coil.adapters.pico_runner import BOARD_FILES, RUNTIME_ADDRESS, PicoRunner
+from coil.adapters.program_builder import (
+    ASSEMBLER,
+    COMPILER,
+    PRINTER,
+    Runtime,
+    compile_to_assembly,
+    join_printer,
+    read_runtime,
+    runtime_source,
+)
 from tests.shared_programs import RUNS, UNREADABLE
 
 PROBES = list(Path("/dev/serial/by-id").glob("*Debugprobe*"))
@@ -70,13 +79,19 @@ def test_compiler_on_the_pico_agrees_with_the_interpreter(
 
 
 def build_on_pico(
-    source: str, runner: PicoRunner, assembly_of: dict[str, Future[str]]
+    source: str,
+    runner: PicoRunner,
+    assembly_of: dict[str, Future[str]],
+    runtime: Runtime | None = None,
 ) -> str:
-    """Compile and assemble a program on the board, and return its machine code."""
+    """Compile and assemble a program on the board, and return its machine code.
+
+    It will run on this runtime, or on the one that the PC built if there is none.
+    """
     compiler = assembly_of[COMPILER.read_text()].result()
     assembler = assembly_of[ASSEMBLER.read_text()].result()
     assembly = runner.run_assembly(compiler, source)
-    return runner.run_assembly(assembler, runner.assembler_input(assembly))
+    return runner.run_assembly(assembler, runner.assembler_input(assembly, runtime))
 
 
 @pytest.mark.parametrize(
@@ -106,3 +121,46 @@ def test_compiler_built_on_the_pico_compiles_itself_identically(
     machine_code = build_on_pico(source, runner, assembly_of)
     assembly = runner.run_machine_code(machine_code, source)
     assert assembly.splitlines() == assembly_of[source].result().splitlines()
+
+
+@pytest.fixture(scope="module")
+def runtime_text(runner: PicoRunner, assembly_of: dict[str, Future[str]]) -> str:
+    """The runtime that the board makes for itself, as COIL's assembler writes it."""
+    compiler = assembly_of[COMPILER.read_text()].result()
+    assembler = assembly_of[ASSEMBLER.read_text()].result()
+    printer = runner.run_assembly(compiler, PRINTER.read_text())
+    source = join_printer(runtime_source(BOARD_FILES), printer)
+    return runner.run_assembly(assembler, f"{RUNTIME_ADDRESS}\n{source}")
+
+
+@pytest.fixture(scope="module")
+def coil_runtime(runtime_text: str) -> Runtime:
+    return read_runtime(runtime_text)
+
+
+@pytest.mark.parametrize(
+    ("source", "input_text", "expected"),
+    [
+        ("(+ 1 2)", "", "3"),
+        ("(def a '(1 b (2))) (cons (read-character) a)", "A", "(65 1 b (2))"),
+        ("(first 5)", "", "error"),
+        # This makes more garbage than the heap can hold.
+        (
+            "(defn churn [n] (if (= n 0) 'done (do (list 1 2 3 4) (churn (- n 1)))))"
+            " (churn 300000)",
+            "",
+            "done",
+        ),
+    ],
+)
+def test_program_runs_on_the_runtime_that_the_pico_assembled(
+    source: str,
+    input_text: str,
+    expected: str,
+    runner: PicoRunner,
+    assembly_of: dict[str, Future[str]],
+    coil_runtime: Runtime,
+) -> None:
+    machine_code = build_on_pico(source, runner, assembly_of, coil_runtime)
+    output = runner.run_machine_code(machine_code, input_text, coil_runtime)
+    assert_that(output, equal_to(expected))

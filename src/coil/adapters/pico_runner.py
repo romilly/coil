@@ -10,7 +10,9 @@ from coil.adapters.program_builder import (
     HEADER,
     RUNTIME,
     ProgramBuilder,
+    Runtime,
     find_labels,
+    read_code,
 )
 
 BOARD_FILES = [
@@ -32,7 +34,6 @@ class PicoRunner(CompilingRunner):
     def __init__(self) -> None:
         self.builder = ProgramBuilder(BOARD_FILES, ["-T", str(RUNTIME / "pico.ld")])
         self.runtime = self.builder.build_runtime()
-        self.runtime_labels = find_labels(self.runtime)
         self.debugger = Debugger()
 
     def run_assembly(self, assembly: str, input_text: str = "") -> str:
@@ -42,9 +43,11 @@ class PicoRunner(CompilingRunner):
             self.debugger.load(program)
         return self.run_loaded_program(labels, input_text)
 
-    def assembler_input(self, assembly: str) -> str:
+    # The next two methods use the runtime that the PC built, unless another is given.
+
+    def assembler_input(self, assembly: str, runtime: Runtime | None = None) -> str:
         """Add what COIL's assembler needs to know about the runtime."""
-        labels = self.runtime_labels
+        labels = (runtime or self.runtime).names
         # Leave out the names that this program does not use, to save time.
         words = set(assembly.replace(",", " ").split())
         names = [
@@ -54,17 +57,18 @@ class PicoRunner(CompilingRunner):
         ]
         return f"{labels['program_header']}\n{''.join(names)}{HEADER}{assembly}"
 
-    def run_machine_code(self, machine_code: str, input_text: str = "") -> str:
+    def run_machine_code(
+        self, machine_code: str, input_text: str = "", runtime: Runtime | None = None
+    ) -> str:
         """Run a program from the output of COIL's assembler."""
-        # The processor expects the lowest byte of each word first.
-        words = [bytes.fromhex(line)[::-1] for line in machine_code.splitlines()]
-        code = b"".join(words)
-        start = self.runtime_labels["program_header"]
-        if start + len(code) > self.runtime_labels["input_buffer"]:
+        runtime = runtime or self.runtime
+        code = read_code(machine_code)
+        start = runtime.names["program_header"]
+        if start + len(code) > runtime.names["input_buffer"]:
             raise ValueError("The program does not fit in SRAM")
-        self.debugger.load(self.runtime)
+        self.debugger.write_bytes(RUNTIME_ADDRESS, runtime.code)
         self.debugger.write_bytes(start, code)
-        return self.run_loaded_program(self.runtime_labels, input_text)
+        return self.run_loaded_program(runtime.names, input_text)
 
     def run_loaded_program(self, labels: dict[str, int], input_text: str) -> str:
         self.write_input(labels, input_text + END_OF_INPUT)

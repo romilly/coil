@@ -1,6 +1,7 @@
 """Compiles COIL programs, then assembles and links them with the runtime."""
 
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -33,6 +34,7 @@ RUNTIME_FILES = [
 
 PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
 ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR]
+COPY_CODE = ["riscv64-unknown-elf-objcopy", "-O", "binary"]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
 
 # Without this line, the runtime collects garbage every time it makes a cell.
@@ -43,6 +45,14 @@ END_OF_INPUT = "\x04"
 
 # A program begins with the addresses that the runtime needs to know.
 HEADER = ".word program\n.word globals_start\n.word globals_end\n"
+
+
+@dataclass(frozen=True)
+class Runtime:
+    """A runtime that is ready to load, and the names that it shares."""
+
+    code: bytes
+    names: dict[str, int]
 
 
 class ProgramBuilder:
@@ -69,9 +79,12 @@ class ProgramBuilder:
         program = assemble(HEADER + assembly, folder / "program.o")
         return self.link([self.runtime, program], folder)
 
-    def build_runtime(self) -> Path:
+    def build_runtime(self) -> Runtime:
         """Link the runtime on its own, for programs that COIL's assembler builds."""
-        return self.link([self.runtime], Path(self.runtime_folder.name))
+        folder = Path(self.runtime_folder.name)
+        linked, code = self.link([self.runtime], folder), folder / "runtime.bin"
+        run_tool([*COPY_CODE, str(linked), str(code)])
+        return Runtime(code.read_bytes(), find_labels(linked))
 
     def link(self, objects: list[str], folder: Path) -> Path:
         linked = folder / "program.elf"
@@ -91,15 +104,18 @@ def runtime_source(board_files: list[str], always_collect: bool = False) -> str:
 
 
 def runtime_with_printer(board_files: list[str], always_collect: bool = False) -> str:
+    runtime = runtime_source(board_files, always_collect)
+    return join_printer(runtime, compile_to_assembly(PRINTER.read_text()))
+
+
+def join_printer(runtime: str, printer: str) -> str:
     """Put the printer after the runtime, and mark where a program will go.
 
     The printer's labels may have the same names as those in a program, such as L1.
     That does no harm, because they are not marked .global.
     """
-    printer = HEADER + compile_to_assembly(PRINTER.read_text())
     return (
-        f"{runtime_source(board_files, always_collect)}\n"
-        f".balign 4\nprinter_header:\n{printer}"
+        f"{runtime}\n.balign 4\nprinter_header:\n{HEADER}{printer}"
         ".global program_header\nprogram_header:\n"
     )
 
@@ -113,6 +129,19 @@ def assemble(assembly: str, object_file: Path) -> str:
     """Assemble some code on its own, so that its labels stay private."""
     run_tool([*ASSEMBLE, "-", "-o", str(object_file)], assembly)
     return str(object_file)
+
+
+def read_runtime(text: str) -> Runtime:
+    """Read a runtime from the output of COIL's assembler."""
+    # The names come after the machine code, on lines such as  .equ stop,0x20000004
+    code, *definitions = text.split(".equ ")
+    pairs = [definition.split(",") for definition in definitions]
+    return Runtime(read_code(code), {name: int(value, 16) for name, value in pairs})
+
+
+def read_code(machine_code: str) -> bytes:
+    # The processor expects the lowest byte of each word first.
+    return b"".join(bytes.fromhex(line)[::-1] for line in machine_code.splitlines())
 
 
 def run_tool(command: list[str], input_text: str = "") -> str:
