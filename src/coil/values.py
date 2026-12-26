@@ -1,0 +1,38 @@
+"""The values that COIL programs work with, and how they are printed."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from coil.reader import Expression
+
+
+@dataclass(frozen=True)
+class Primitive:
+    """A function that the runtime provides."""
+
+    operation: Callable[..., "Value"]
+
+
+@dataclass(frozen=True)
+class Function:
+    """A function written in COIL."""
+
+    parameters: list[str]
+    body: Expression
+    names_around_it: "Names"
+
+    def names_for_call(self, arguments: list["Value"]) -> "Names":
+        own_names = dict(zip(self.parameters, arguments, strict=True))
+        return self.names_around_it | own_names
+
+
+type Value = int | bool | Primitive | Function
+type Names = dict[str, Value]
+
+
+def to_text(value: Value) -> str:
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    return str(value)

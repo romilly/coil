@@ -1,47 +1,16 @@
 """The COIL interpreter, which doubles as the executable specification."""
 
-from collections.abc import Callable
-from dataclasses import dataclass
-
+from coil.primitives import PRIMITIVES
 from coil.reader import Expression, Symbol, read_program
+from coil.values import Function, Names, Primitive, Value, to_text
 
-# One bit of each 32-bit word is a tag, which leaves 31 bits for the number.
-SMALLEST_INTEGER = -(2**30)
-INTEGER_COUNT = 2**31
-
-
-@dataclass(frozen=True)
-class Primitive:
-    """A function that the runtime provides."""
-
-    operation: Callable[..., "Value"]
-
-
-@dataclass(frozen=True)
-class Function:
-    """A function written in COIL."""
-
-    parameters: list[str]
-    body: Expression
-    names_around_it: "Names"
-
-    def names_for_call(self, arguments: list["Value"]) -> "Names":
-        own_names = dict(zip(self.parameters, arguments, strict=True))
-        return self.names_around_it | own_names
-
-
-type Value = int | bool | Primitive | Function
-type Names = dict[str, Value]
 
 
 class Interpreter:
     """Remembers global names from one run to the next, which suits a notebook."""
 
     def __init__(self) -> None:
-        self.global_names: Names = {
-            "+": Primitive(add),
-            "=": Primitive(equal),
-        }
+        self.global_names: Names = dict(PRIMITIVES)
 
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
@@ -108,24 +77,3 @@ def name_of(parameter: Expression) -> str:
     if isinstance(parameter, Symbol):
         return parameter.name
     raise ValueError(f"Not a name: {parameter}")
-
-
-def to_text(value: Value) -> str:
-    if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    return str(value)
-
-
-def add(left: int, right: int) -> int:
-    return wrap(left + right)
-
-
-def equal(left: Value, right: Value) -> bool:
-    return left == right
-
-
-def wrap(number: int) -> int:
-    """Wrap as compiled code does, where Python integers would keep growing."""
-    return (number - SMALLEST_INTEGER) % INTEGER_COUNT + SMALLEST_INTEGER
