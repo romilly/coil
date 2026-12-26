@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from coil.reader import Expression, Symbol, read
+from coil.reader import Expression, Symbol, read_program
 
 # One bit of each 32-bit word is a tag, which leaves 31 bits for the number.
 SMALLEST_INTEGER = -(2**30)
@@ -12,7 +12,8 @@ INTEGER_COUNT = 2**31
 class Interpreter:
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
-        return str(evaluate(read(source)))
+        values = [evaluate(expression) for expression in read_program(source)]
+        return str(values[-1])
 
 
 def evaluate(expression: Expression) -> int:

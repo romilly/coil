@@ -11,8 +11,12 @@ class Symbol:
 type Expression = int | Symbol | list[Expression]
 
 
-def read(source: str) -> Expression:
-    return read_expression(split_into_tokens(source))
+def read_program(source: str) -> list[Expression]:
+    tokens = split_into_tokens(source)
+    expressions: list[Expression] = []
+    while tokens:
+        expressions.append(read_expression(tokens))
+    return expressions
 
 
 def split_into_tokens(source: str) -> list[str]:
