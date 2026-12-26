@@ -41,11 +41,14 @@ END_OF_INPUT = "\x04"
 
 
 class QemuRunner(ProgramRunner):
-    def __init__(self, heap_size: str = "64M") -> None:
+    def __init__(self, heap_size: str = "64M", always_collect: bool = False) -> None:
         self.heap_size = heap_size
         self.runtime_folder = TemporaryDirectory()
         folder = Path(self.runtime_folder.name)
-        self.runtime = [assemble(RUNTIME / name, folder) for name in RUNTIME_FILES]
+        option = f"--defsym=ALWAYS_COLLECT={int(always_collect)}"
+        self.runtime = [
+            assemble(RUNTIME / name, folder, option) for name in RUNTIME_FILES
+        ]
 
     def run(self, source: str, input_text: str = "") -> str:
         try:
@@ -77,16 +80,16 @@ def compile_to_assembly(source: str) -> str:
     return Interpreter().run_unguarded(COMPILER.read_text(), source)
 
 
-def assemble(source: Path, folder: Path) -> str:
+def assemble(source: Path, folder: Path, *options: str) -> str:
     """Assemble one file on its own, so that its labels stay private."""
     object_file = str(folder / source.with_suffix(".o").name)
-    run_tool([*ASSEMBLE, str(source), "-o", object_file])
+    run_tool([*ASSEMBLE, *options, str(source), "-o", object_file])
     return object_file
 
 
 def run_tool(command: list[str], input_text: str = "") -> str:
     result = subprocess.run(
-        command, input=input_text, capture_output=True, text=True, timeout=10
+        command, input=input_text, capture_output=True, text=True, timeout=60
     )
     if result.returncode != 0:
         raise RuntimeError(f"{command[0]} failed:\n{result.stderr}")

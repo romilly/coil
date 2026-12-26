@@ -14,7 +14,9 @@
 # changed, but they must not hold pointers.
         .globl make_cell
 make_cell:
+        .if     ALWAYS_COLLECT == 0     # an option for testing the collector
         bltu    s1, s3, make_cell_now
+        .endif
         addi    sp, sp, -12
         sw      ra, 8(sp)
         sw      a0, 4(sp)
