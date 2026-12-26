@@ -9,6 +9,7 @@ from coil.interpreter import Interpreter
 SOURCE_FOLDER = Path(__file__).parent.parent
 COMPILER = SOURCE_FOLDER / "compiler.clj"
 ASSEMBLER = SOURCE_FOLDER / "assembler.clj"
+PRINTER = SOURCE_FOLDER / "printer.clj"
 RUNTIME = SOURCE_FOLDER / "runtime"
 RUNTIME_FILES = [
     "start.s",
@@ -23,7 +24,6 @@ RUNTIME_FILES = [
     "text.s",
     "labels.s",
     "arithmetic.s",
-    "print_value.s",
 ]
 
 PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
@@ -57,6 +57,7 @@ class ProgramBuilder:
             assemble(RUNTIME / name, folder, option)
             for name in [*RUNTIME_FILES, *board_files]
         ]
+        self.runtime.append(assemble_printer(folder))
 
     def build(self, assembly: str, folder: Path) -> Path:
         """Assemble the program and link it with the runtime."""
@@ -72,6 +73,15 @@ class ProgramBuilder:
         linked = folder / "program.elf"
         run_tool([*LINK, *self.layout, *objects, "-o", str(linked)])
         return linked
+
+
+def assemble_printer(folder: Path) -> str:
+    """Compile the printer, a COIL program that the runtime runs after another."""
+    source = folder / "printer.s"
+    # The Pico cannot load a word unless its address is a multiple of 4.
+    label = ".balign 4\n.globl printer_header\nprinter_header:\n"
+    source.write_text(label + HEADER + compile_to_assembly(PRINTER.read_text()))
+    return assemble(source, folder)
 
 
 def compile_to_assembly(source: str) -> str:

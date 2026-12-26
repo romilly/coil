@@ -55,7 +55,7 @@ use_first_half:
 copy_cells:
         mv      a7, s1                  # the first copied cell to look inside
         # First copy the cells that global names and the stack point to.
-        la      t0, program_header
+        lw      t0, current_program
         lw      a0, GLOBALS_START(t0)
         lw      a1, GLOBALS_END(t0)
         call    update_words

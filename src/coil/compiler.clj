@@ -704,8 +704,7 @@
 (defn compile-program [expressions]
   (let [instructions (compile-each expressions top-level)]
     (concat
-      '((.globl program)
-        (label program))
+      '((label program))
       instructions
       (if (empty? expressions)
         '((j stop))
@@ -713,8 +712,6 @@
       ; The garbage collector needs to know where the global names are.
       '((.data)
         (.balign 4)
-        (.globl globals_start)
-        (.globl globals_end)
         (label globals_start))
       (define-globals (globals-in instructions '()))
       '((label globals_end)))))

@@ -91,7 +91,7 @@ FILLER = "ret\n" * 1000
         'la a1,"global:empty?"\nret\n.data\n"global:empty?":\n.word 32\n',
         '"global:->x,(y)*":\nla a0,"global:->x,(y)*"\n',
         ".equ add_value,536871174\n.word add_value\n",
-        ".globl program\nprogram:\n.word program\n",
+        "program:\n.word program\n",
         # Later labels depend on the size of everything before them.
         "li a0,5*2+1\nli a0,5000*2+1\ncall L1\nla a0,L1\nL1:\nj L1\n",
     ],

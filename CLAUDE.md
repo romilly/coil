@@ -23,7 +23,7 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 
 ## Testing
 
-`tests/shared_programs.py` holds one shared set of small programs, with expected output. It runs through a single interface, `run(source) -> output`. It will have three implementations: the Python interpreter, compiled code under QEMU, and compiled code on the Pico Plus 2 W.
+`tests/shared_programs.py` holds one shared set of small programs, with expected output. It runs through a single interface, `run(source) -> output`. It has three implementations: the Python interpreter, compiled code under QEMU, and compiled code on the Pico Plus 2 W.
 
 `tests/test_against_clojure.py` runs the same programs through the installed Clojure. Compatibility with Clojure matters more than a simple compiler, so add to its `KNOWN_DIFFERENCES` only when the brief calls for a difference. These tests are skipped if Clojure is not installed.
 

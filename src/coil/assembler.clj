@@ -415,7 +415,7 @@
     (total-size (rest items) (+ total (size-of (first items))))))
 
 ; These lines tell the GNU assembler things that this one does not need to know.
-(def ignored-operations '(.globl .data .balign))
+(def ignored-operations '(.data .balign))
 
 (defn items-in [instruction]
   (cond

@@ -200,6 +200,9 @@ PROGRAMS: dict[str, str] = {
     "(bit-shift-left 1 64)": "1",
     "(bit-shift-right 5 65)": "2",
     "(bit-shift-right 5 -1)": "0",
+    # The printer is a COIL program too, but it has its own global names.
+    "(def first 5) (def write-value 6) '(1 (2 a))": "(1 (2 a))",
+    "(characters-to-symbol '())": "",
     # Mistakes
     "missing": "error",
     "missing 1": "error",

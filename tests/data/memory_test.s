@@ -2,10 +2,6 @@
 # The result is true if every word was right. Each number depends on its
 # address, so this also finds addresses that reach the same word.
 
-        .globl  globals_start
-        .globl  globals_end
-        .globl  program
-
         .data
 globals_start:
 globals_end:

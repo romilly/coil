@@ -112,7 +112,7 @@ Many test programs should also run in Clojure, which gives an independent check.
 - Generated code is a list of instructions, and each instruction is a list.
 - COIL source files end in `.clj`, so that editors highlight them and Clojure can load them. The compiler is `src/coil/compiler.clj`.
 - The reader and printer are written in the language, with text as lists of character codes.
-- Until the compiler can handle that printer, a small integer printer in assembly stands in for it. It is temporary.
+- The printer, `printer.clj`, is a separate COIL program with its own global names. The runtime runs it after a program that has not written anything. Its last value is a function, which the runtime calls with the value to print. It needs a little space on the heap.
 - `new-label` is a primitive counter. This is simpler than passing a counter through the compiler, and it is deterministic.
 
 This sketch shows the intended style:
@@ -185,6 +185,16 @@ This sketch shows the intended style:
 - Each program begins with a header of three words: the addresses of its first instruction, and of the start and end of its global names. A runtime that was built on its own can then find them.
 - On the Pico, a program goes straight after the runtime in SRAM. The input and output buffers are at the end of SRAM, with 192 KB each, because the assembly for the compiler must fit in either.
 - The board builds a program in three runs: compile, assemble, then run the machine code. The debugger carries the text between them.
+
+### Assembling the runtime
+
+This is for milestone 8. Extend the assembler a little, and simplify the runtime until the two meet. Both must stay readable.
+
+- The assembler gains the other instructions that the runtime uses, named constants, simple sums such as `RESETS + CLEAR`, and numbers of 32 bits. Many hardware addresses do not fit in a COIL integer.
+- The runtime loses its macros, which become subroutines or are written out, and its included files. Every label gets a name that no other file uses, so that the files can be joined in order.
+- Patterns of bits are written as hexadecimal numbers, with a comment that explains each field.
+- The GNU assembler must still give the same machine code.
+- A first copy of the compiler and the assembler, already built, will always be needed to start from. The debugger is still needed to load programs.
 
 ## Main risks
 
