@@ -39,6 +39,9 @@ class Interpreter:
                     return Function(names, body, local_names)
                 case [Symbol("if"), test, when_true, when_false]:
                     expression = self.choose(test, when_true, when_false, local_names)
+                case [Symbol("let"), [*bindings], body]:
+                    expression = body
+                    local_names = self.bind(bindings, local_names)
                 case [function, *arguments]:
                     callee = self.evaluate(function, local_names)
                     values = [self.evaluate(item, local_names) for item in arguments]
@@ -57,6 +60,13 @@ class Interpreter:
     def define(self, name: str, expression: Expression, local_names: Names) -> Value:
         self.global_names[name] = self.evaluate(expression, local_names)
         return self.global_names[name]
+
+    def bind(self, bindings: list[Expression], local_names: Names) -> Names:
+        for name, value in zip(bindings[::2], bindings[1::2], strict=True):
+            # Make a new dictionary, because a function may have kept the old one.
+            new_name = {name_of(name): self.evaluate(value, local_names)}
+            local_names = local_names | new_name
+        return local_names
 
     def choose(
         self,

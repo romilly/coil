@@ -94,3 +94,7 @@ def test_remainder_has_the_sign_of_the_first_number() -> None:
 
 def test_smaller_integer_is_less_than_a_larger_one() -> None:
     assert_that(Interpreter().run("(< -1 1)"), equal_to("true"))
+
+
+def test_let_names_can_use_earlier_ones() -> None:
+    assert_that(Interpreter().run("(let [x 1 y (+ x 1)] (+ x y))"), equal_to("3"))
