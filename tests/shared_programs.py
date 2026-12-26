@@ -161,3 +161,24 @@ PROGRAMS: dict[str, str] = {
     "(concat '(1) 2)": "error",
     "(empty? 5)": "error",
 }
+
+# Programs that read, each with its input text.
+PROGRAMS_WITH_INPUT: dict[tuple[str, str], str] = {
+    ("(read-character)", "A"): "65",
+    ("(read-character) (read-character)", "AB"): "66",
+    ("(read-character)", ""): "nil",
+    ("(read-character) (read-character)", "A"): "nil",
+    (
+        "(defn copy [code]\n"
+        "  (cond code (let []\n"
+        "               (write-character code)\n"
+        "               (copy (read-character)))))\n"
+        "(copy (read-character))",
+        "two\nlines\n",
+    ): "two\nlines\n",
+}
+
+# Every program and its input, with the expected output.
+RUNS: dict[tuple[str, str], str] = {
+    (source, ""): expected for source, expected in PROGRAMS.items()
+} | PROGRAMS_WITH_INPUT

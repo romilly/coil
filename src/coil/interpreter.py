@@ -18,23 +18,24 @@ class Interpreter:
     def __init__(self) -> None:
         self.console = Console()
         self.global_names: Names = PRIMITIVES | {
+            "read-character": Primitive(self.console.read_character),
             "write-character": on_integers(self.console.write_character),
         }
 
-    def run(self, source: str) -> str:
+    def run(self, source: str, input_text: str = "") -> str:
         """Return what the program writes, or else the value of its last expression."""
         try:
-            return self.run_unguarded(source)
+            return self.run_unguarded(source, input_text)
         except Exception:
             # Every faulty program prints the same line, as compiled code does.
-            return self.console.written + "error"
+            return self.console.written_text() + "error"
 
-    def run_unguarded(self, source: str) -> str:
+    def run_unguarded(self, source: str, input_text: str = "") -> str:
         """Like run, but a faulty program raises an exception that explains why."""
-        self.console.start()
+        self.console.start(input_text)
         values = [self.evaluate(expression, {}) for expression in read_program(source)]
         last_value = to_text(values[-1]) if values else ""
-        return self.console.written or last_value
+        return self.console.written_text() or last_value
 
     def evaluate(self, expression: Expression, local_names: Names) -> Value:
         # A tail call goes round this loop, so it does not use up Python's stack.

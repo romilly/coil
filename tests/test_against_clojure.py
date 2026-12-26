@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from hamcrest import assert_that, equal_to
 
-from tests.shared_programs import PROGRAMS
+from tests.shared_programs import RUNS
 
 RUNNER = Path(__file__).parent / "run_programs.clj"
 
@@ -31,23 +31,25 @@ KNOWN_DIFFERENCES: dict[str, str] = {
 
 
 @pytest.fixture(scope="module")
-def clojure_output() -> dict[str, str]:
+def clojure_output() -> dict[tuple[str, str], str]:
     """Run all the programs at once, because Clojure is slow to start."""
     if shutil.which("clojure") is None:
         pytest.skip("Clojure is not installed")
     result = subprocess.run(
         ["clojure", str(RUNNER)],
-        input="".join(json.dumps(source) + "\n" for source in PROGRAMS),
+        input="".join(json.dumps(run) + "\n" for run in RUNS),
         capture_output=True,
         text=True,
         check=True,
         timeout=60,
     )
     outputs = [json.loads(line) for line in result.stdout.splitlines()]
-    return dict(zip(PROGRAMS, outputs, strict=True))
+    return dict(zip(RUNS, outputs, strict=True))
 
 
-@pytest.mark.parametrize("source", PROGRAMS)
-def test_clojure_agrees(source: str, clojure_output: dict[str, str]) -> None:
-    expected = KNOWN_DIFFERENCES.get(source, PROGRAMS[source])
-    assert_that(clojure_output[source], equal_to(expected))
+@pytest.mark.parametrize(("source", "input_text"), RUNS)
+def test_clojure_agrees(
+    source: str, input_text: str, clojure_output: dict[tuple[str, str], str]
+) -> None:
+    expected = KNOWN_DIFFERENCES.get(source, RUNS[source, input_text])
+    assert_that(clojure_output[source, input_text], equal_to(expected))

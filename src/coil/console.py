@@ -1,13 +1,23 @@
-"""The text that a program writes."""
+"""The text that a program reads and writes."""
+
+from collections.abc import Iterator
 
 
 class Console:
     def __init__(self) -> None:
-        self.written = ""
+        self.start("")
 
-    def start(self) -> None:
-        """Forget the text of any earlier run."""
-        self.written = ""
+    def start(self, input_text: str) -> None:
+        """Begin a new run, forgetting the text of any earlier one."""
+        self.unread: Iterator[str] = iter(input_text)
+        self.written: list[str] = []
+
+    def read_character(self) -> int | None:
+        character = next(self.unread, None)
+        return None if character is None else ord(character)
 
     def write_character(self, code: int) -> None:
-        self.written += chr(code)
+        self.written.append(chr(code))
+
+    def written_text(self) -> str:
+        return "".join(self.written)

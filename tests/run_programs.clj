@@ -1,9 +1,13 @@
-; Reads programs from standard input, one JSON string on each line.
-; Prints the output of each one in the same form, using COIL's names for
+; Reads from standard input. Each line is a JSON list of a program and its input.
+; Prints the output of each one as a JSON string, using COIL's names for
 ; errors and functions.
 
 ; COIL's own primitives, which Clojure does not have.
 (ns coil)
+
+(defn read-character []
+  (let [code (.read *in*)]
+    (if (= code -1) nil code)))
 
 (defn write-character [code]
   (.write *out* (int code)))
@@ -17,10 +21,11 @@
     (seq? value) (pr-str (doall value))
     true (pr-str value)))
 
-(defn run-program [source]
+(defn run-program [[source input-text]]
   (let [written (java.io.StringWriter.)]
     ; A new namespace stops one program from seeing the names of another.
     (binding [*ns*  (create-ns (gensym "program"))
+              *in*  (java.io.StringReader. input-text)
               *out* written]
       (refer-clojure)
       (refer 'coil)
