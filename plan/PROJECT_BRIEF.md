@@ -208,7 +208,7 @@ The assembler and the runtime were made to meet in the middle, so that both stay
 ### Later ideas
 
 - **A stand-alone REPL.** Add primitives for I2C, and use an I2C keyboard and display, so that the board needs no computer.
-- **Full documentation**, written with the project documentation skill.
+- **More documentation.** The first full set, written on 26 December 2026, is in `docs/`.
 
 ## Main risks
 

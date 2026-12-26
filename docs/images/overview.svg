@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 210" font-family="Verdana, DejaVu Sans, sans-serif" role="img" aria-label="A COIL program goes through the compiler and the assembler, which are both written in COIL, and runs on a Pico Plus 2 W">
+  <rect width="760" height="210" rx="10" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444444"/>
+    </marker>
+  </defs>
+  <g fill="none" stroke="#444444" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M118,85 H176"/><path d="M306,85 H394"/><path d="M524,85 H612"/>
+  </g>
+  <g stroke-width="2">
+    <rect x="16" y="55" width="100" height="60" rx="6" fill="#f3f3f3" stroke="#777777"/>
+    <rect x="180" y="55" width="124" height="60" rx="6" fill="#dcebfa" stroke="#2a6fb0"/>
+    <rect x="398" y="55" width="124" height="60" rx="6" fill="#dcebfa" stroke="#2a6fb0"/>
+    <rect x="616" y="55" width="128" height="60" rx="6" fill="#dff3e1" stroke="#2e8540"/>
+  </g>
+  <g text-anchor="middle" font-size="15" fill="#222222">
+    <text x="66" y="91" font-family="DejaVu Sans Mono, monospace">(+ 1 2)</text>
+    <text x="242" y="91">Compiler</text>
+    <text x="460" y="91">Assembler</text>
+    <text x="680" y="82">Pico Plus 2 W</text>
+    <text x="680" y="103">prints 3</text>
+  </g>
+  <g text-anchor="middle" font-size="12" fill="#444444">
+    <text x="350" y="75">assembly</text>
+    <text x="568" y="66">machine</text><text x="568" y="79">code</text>
+    <text x="66" y="136">your program</text>
+  </g>
+  <path d="M180,132 V142 H522 V132" fill="none" stroke="#2a6fb0" stroke-width="2"/>
+  <text x="351" y="163" text-anchor="middle" font-size="14" fill="#2a6fb0">both written in COIL, and able to build themselves</text>
+  <text x="351" y="184" text-anchor="middle" font-size="14" fill="#2a6fb0">on the Pico</text>
+</svg>

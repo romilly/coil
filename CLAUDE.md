@@ -32,3 +32,4 @@ Read `plan/PROJECT_BRIEF.md` before planning or designing anything. It holds the
 - `src/coil/` - Python package
 - `tests/` - tests
 - `plan/` - project brief and plans
+- `docs/` - documentation, published by GitHub Pages. Keep it in step with the code
