@@ -33,8 +33,10 @@ Tests are skipped if they need something that you do not have: QEMU, the RISC-V 
 | `test_garbage_collector.py` | small heaps, and collecting whenever a cell is made |
 | `test_self_compilation.py` | that the compiler reproduces itself |
 | `test_assembler.py` | that COIL's assembler agrees with GNU's |
+| `test_documentation.py` | that the examples and links in these pages work |
+| `test_documentation_on_pico.py` | the examples that need a board |
 
-With everything installed, the full run takes a few minutes. Test files can run at the same time, in separate processes, but only one process can use the debug probe.
+With everything installed, the full run takes a few minutes. Test files can run at the same time, in separate processes, but only one process can use the debug probe. So run the files with `pico` in their names together, in one process.
 
 Check the types too:
 
@@ -68,7 +70,7 @@ pyright src tests
 
 ## The documentation
 
-These pages are in `docs/`, and GitHub Pages publishes them from the `main` branch.
+These pages are in `docs/`, and GitHub Pages publishes them from the `main` branch. The tests run their examples. A block of `text` after a Python example is its expected output, and so is anything after `; =>` in a COIL example.
 
 ---
 
