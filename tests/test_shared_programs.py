@@ -226,3 +226,14 @@ def test_quoted_list_prints_its_items(source: str, expected: str) -> None:
 
 def test_empty_list_needs_no_quote() -> None:
     assert_that(Interpreter().run("()"), equal_to("()"))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(cons 1 '(2 3))", "(1 2 3)"),
+        ("(cons 'a '())", "(a)"),
+    ],
+)
+def test_cons_adds_to_the_front_of_a_list(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

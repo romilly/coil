@@ -7,6 +7,8 @@ from math import prod
 from coil.integers import wrap
 from coil.values import Names, Primitive, Value
 
+type Items = tuple[Value, ...]
+
 
 def add(*numbers: int) -> int:
     return wrap(sum(numbers))
@@ -46,6 +48,10 @@ def is_same(left: Value, right: Value) -> bool:
     return type(left) is type(right) and left == right
 
 
+def cons(item: Value, items: Items) -> Items:
+    return (item, *items)
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -66,4 +72,5 @@ PRIMITIVES: Names = {
     "rem": on_integers(remainder),
     "<": on_integers(is_less),
     "=": Primitive(equal),
+    "cons": Primitive(cons),
 }
