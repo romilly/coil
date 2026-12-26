@@ -1,10 +1,10 @@
-# COIL, a bootstrapped functional language for the Pico 2: project brief
+# COIL, a bootstrapped functional language for the Pico Plus 2 W: project brief
 
 Written 26 December 2026. Revised the same day, after review.
 
 ## Purpose
 
-Build a small functional language whose compiler is written in the language itself, running on the RISC-V cores of a Raspberry Pi Pico 2.
+Build a small functional language whose compiler is written in the language itself, running on the RISC-V cores of a Pimoroni Pico Plus 2 W.
 
 The project is educational. A student should be able to read all of it: compiler, runtime and tests. It may later grow into a small language-based operating system, but that is not part of the first version.
 
@@ -183,7 +183,7 @@ Work test-first. Keep one shared set of small programs with expected output, and
 
 1. the Python interpreter
 2. compiled code under QEMU
-3. compiled code on the Pico 2
+3. compiled code on the Pico Plus 2 W
 
 The output is whatever the program writes. A program that writes nothing prints the value of its last expression instead. After an error, the output is anything already written, followed by `error`.
 
@@ -196,7 +196,7 @@ The output is whatever the program writes. A program that writes nothing prints 
 3. **Grow the compiler:** arithmetic, `if`, `let`, functions, tail calls, closures, lists.
 4. **Self-compilation under QEMU:** assembly A equals assembly B. This comes before the garbage collector, to give the collector a large, real program to work on. If memory runs out, build the collector first.
 5. **Garbage collector:** passes all tests while collecting on every allocation.
-6. **Pico 2:** run on a RISC-V core, use the console in SRAM, pass the shared tests, and compile the compiler with the same result as on the PC.
+6. **Pico Plus 2 W:** run on a RISC-V core, use the console in SRAM, pass the shared tests, and compile the compiler with the same result as on the PC.
 7. **Stand-alone:** an assembler written in the language, and compilation on the Pico itself.
 
 ## Open questions
