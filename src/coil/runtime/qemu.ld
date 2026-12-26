@@ -2,7 +2,9 @@
 
 ENTRY(start)
 
-STACK_SIZE = 1M;
+STACK_SIZE = 16M;
+/* The runtime needs some stack of its own after a function is called. */
+STACK_RESERVE = 64K;
 HEAP_SIZE = 64M;
 
 SECTIONS
@@ -15,6 +17,7 @@ SECTIONS
     .bss : { *(.bss) }
 
     . = ALIGN(16);
+    stack_limit = . + STACK_RESERVE;
     . += STACK_SIZE;
     stack_top = .;
 

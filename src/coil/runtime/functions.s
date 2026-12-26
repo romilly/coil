@@ -61,8 +61,11 @@ call_function:
         lw      t0, FUNCTION_CODE(a1)
         jr      t0
 
-# check_argument_count: a0 arguments were given, and a1 were expected.
-        .globl check_argument_count
-check_argument_count:
+# check_call: a function that expects a1 arguments was given a0. Check that
+# those agree, and that the stack is not nearly full.
+        .globl check_call
+check_call:
         bne     a0, a1, stop_with_error
+        la      t0, stack_limit
+        bltu    sp, t0, stop_with_error
         ret

@@ -189,6 +189,7 @@ PROGRAMS: dict[str, str] = {
     "(nil)": "error",
     "((fn [x] x))": "error",
     "((fn [x] x) 1 2)": "error",
+    "((fn [f] (f f)) (fn [f] (do (f f) 1)))": "error",
     "(fn [1] 2)": "error",
     "((fn [n] (missing) n) 1)": "error",
     "(-)": "error",
@@ -407,4 +408,5 @@ COMPILED_SO_FAR = [
     "(let [x 1 f (fn [] x) x 2] (f))",
     "(defn adder [n] (fn [x] (+ x n))) (list ((adder 1) 1) ((adder 10) 1))",
     "(defn f [n] (let [g (fn [m] (if (= m 0) n (f m)))] (g (- n 1)))) (f 5)",
+    "((fn [f] (f f)) (fn [f] (do (f f) 1)))",
 ]

@@ -562,7 +562,7 @@
         (sw s0 (0 sp))
         (mv s0 sp))
       (list (list 'li 'a1 count)
-            '(call check_argument_count))
+            '(call check_call))
       (compile-body body (function-scope parameters outer-names))
       '((mv sp s0)
         (lw s0 (0 sp))
