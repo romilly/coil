@@ -1,20 +1,23 @@
 # Comparing values of any kind.
 
-        .include "primitives.inc"
+        .include "values.inc"
 
         .text
 
 # equal: compare the last value with each of the others.
-        primitive equal
+        .globl equal
+equal:
         beqz    a0, stop_with_error
         mv      a3, ra                  # the return address waits here
         mv      a2, a0                  # how many values are left
         li      a5, TRUE                # the result, unless a value differs
-        pop_value a4                    # the last value
+        lw      a4, 0(sp)               # the last value
+        addi    sp, sp, 4
 equal_next:
         addi    a2, a2, -1
         beqz    a2, equal_done
-        pop_value a0
+        lw      a0, 0(sp)
+        addi    sp, sp, 4
         mv      a1, a4
         call    same_value
         bnez    a0, equal_next

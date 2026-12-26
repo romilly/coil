@@ -1,6 +1,6 @@
 # Finding out what kind of value something is.
 
-        .include "primitives.inc"
+        .include "values.inc"
 
         .text
 
@@ -15,9 +15,12 @@ return_false:
         ret
 
 # is_list: an empty list counts too, but it has no tag.
-        primitive is_list
-        expect_arguments 1
-        pop_value a0
+        .globl is_list
+is_list:
+        li      t0, 1
+        bne     a0, t0, stop_with_error
+        lw      a0, 0(sp)
+        addi    sp, sp, 4
         li      t0, EMPTY_LIST
         beq     a0, t0, return_true
         andi    a0, a0, 7
@@ -25,17 +28,23 @@ return_false:
         beq     a0, t0, return_true
         j       return_false
 
-        primitive is_symbol
-        expect_arguments 1
-        pop_value a0
+        .globl is_symbol
+is_symbol:
+        li      t0, 1
+        bne     a0, t0, stop_with_error
+        lw      a0, 0(sp)
+        addi    sp, sp, 4
         andi    a0, a0, 7
         li      t0, SYMBOL_TAG
         beq     a0, t0, return_true
         j       return_false
 
-        primitive is_integer
-        expect_arguments 1
-        pop_value a0
+        .globl is_integer
+is_integer:
+        li      t0, 1
+        bne     a0, t0, stop_with_error
+        lw      a0, 0(sp)
+        addi    sp, sp, 4
         andi    a0, a0, 1
         bnez    a0, return_true
         j       return_false

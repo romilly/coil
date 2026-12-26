@@ -16,6 +16,8 @@ RUNTIME_FILES = [
     "errors.s",
     "globals.s",
     "heap.s",
+    "arguments.s",
+    "primitives.s",
     "functions.s",
     "lists.s",
     "symbols.s",

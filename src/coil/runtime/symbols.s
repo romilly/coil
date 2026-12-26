@@ -1,6 +1,6 @@
 # Symbols. The first word of a symbol's cell is a list of its characters.
 
-        .include "primitives.inc"
+        .include "values.inc"
 
         .text
 
@@ -17,9 +17,12 @@ make_symbol:
         ret
 
 # characters_to_symbol: check that every item is an integer.
-        primitive characters_to_symbol
-        expect_arguments 1
-        pop_list a0
+        .globl characters_to_symbol
+characters_to_symbol:
+        li      t0, 1
+        bne     a0, t0, stop_with_error
+        jal     t6, pop_list
+        mv      a0, t0
         mv      a1, a0                  # the characters left to check
         li      t0, EMPTY_LIST
 check_next_character:
@@ -30,9 +33,12 @@ check_next_character:
         lw      a1, REST(a1)
         j       check_next_character
 
-        primitive symbol_to_characters
-        expect_arguments 1
-        pop_value a0
+        .globl symbol_to_characters
+symbol_to_characters:
+        li      t0, 1
+        bne     a0, t0, stop_with_error
+        lw      a0, 0(sp)
+        addi    sp, sp, 4
         andi    t0, a0, 7
         li      t1, SYMBOL_TAG
         bne     t0, t1, stop_with_error

@@ -1,6 +1,6 @@
 # Reading and writing characters.
 
-        .include "primitives.inc"
+        .include "values.inc"
 
 # A UART has no end of file, so this character marks the end of the input. It
 # is the ASCII code for "end of transmission".
@@ -16,9 +16,12 @@ input_ended:                            # not 0 after the end of the input
 
         .text
 
-        primitive write_character
-        expect_arguments 1
-        pop_integer a0
+        .globl write_character
+write_character:
+        li      t0, 1
+        bne     a0, t0, stop_with_error
+        jal     t6, pop_integer
+        mv      a0, t0
         addi    sp, sp, -4
         sw      ra, 0(sp)
         la      t0, has_written
@@ -33,8 +36,9 @@ input_ended:                            # not 0 after the end of the input
 
 # read_character: at the end of the input, return nil. Do so again on every
 # later call, because no more characters will come.
-        primitive read_character
-        expect_arguments 0
+        .globl read_character
+read_character:
+        bnez    a0, stop_with_error
         addi    sp, sp, -4
         sw      ra, 0(sp)
         lw      t0, input_ended

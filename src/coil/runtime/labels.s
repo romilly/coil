@@ -1,6 +1,6 @@
 # Labels: symbols such as L1 and L2.
 
-        .include "primitives.inc"
+        .include "values.inc"
 
         .data
         .balign 4
@@ -11,8 +11,9 @@ label_count:                            # how many labels there are so far
 
 # new_label: build the list of characters from the last digit to the first,
 # then put an L in front. The return address waits in a3.
-        primitive new_label
-        expect_arguments 0
+        .globl new_label
+new_label:
+        bnez    a0, stop_with_error
         mv      a3, ra
         la      t0, label_count
         lw      a2, 0(t0)
