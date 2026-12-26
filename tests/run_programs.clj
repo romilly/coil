@@ -20,7 +20,14 @@
 (defn characters-to-symbol [codes]
   (symbol (apply str (map char codes))))
 
+(def label-count (atom 0))
+
+(defn new-label []
+  (symbol (str "L" (swap! label-count inc))))
+
 (ns user)
+
+(refer 'coil :only '[label-count])
 
 (defn text-of [value]
   (cond
@@ -37,6 +44,7 @@
               *out* written]
       (refer-clojure)
       (refer 'coil)
+      (reset! label-count 0)
       (try
         (let [last-value (text-of (load-string source))]
           (if (= "" (str written)) last-value (str written)))

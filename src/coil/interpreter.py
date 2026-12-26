@@ -4,7 +4,7 @@ import sys
 from collections.abc import Sequence
 
 from coil.console import Console
-from coil.primitives import PRIMITIVES, on_integers
+from coil.primitives import PRIMITIVES, label_maker, on_integers
 from coil.reader import Expression, Symbol, read_program
 from coil.values import Function, Names, Primitive, Value, to_text
 
@@ -18,6 +18,7 @@ class Interpreter:
     def __init__(self) -> None:
         self.console = Console()
         self.global_names: Names = PRIMITIVES | {
+            "new-label": Primitive(label_maker()),
             "read-character": Primitive(self.console.read_character),
             "write-character": on_integers(self.console.write_character),
         }

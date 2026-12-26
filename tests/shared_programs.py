@@ -145,6 +145,10 @@ PROGRAMS: dict[str, str] = {
     "(symbol-to-characters 5)": "error",
     "(characters-to-symbol 5)": "error",
     "(characters-to-symbol '(a))": "error",
+    # Labels
+    "(new-label)": "L1",
+    "(list (new-label) (new-label))": "(L1 L2)",
+    "(symbol? (new-label))": "true",
     # Mistakes
     "missing": "error",
     "missing 1": "error",

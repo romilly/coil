@@ -1,7 +1,7 @@
 """The functions that the runtime provides."""
 
 from collections.abc import Callable
-from itertools import chain, pairwise
+from itertools import chain, count, pairwise
 from math import prod
 
 from coil.integers import wrap
@@ -111,6 +111,12 @@ def character_of(code: Value) -> str:
     if isinstance(code, int) and is_integer(code):
         return chr(code)
     raise ValueError(f"Not a character code: {code}")
+
+
+def label_maker() -> Callable[[], Symbol]:
+    """Return a function that makes a different label on each call."""
+    numbers = count(1)
+    return lambda: Symbol(f"L{next(numbers)}")
 
 
 def on_integers(operation: Callable[..., Value]) -> Primitive:
