@@ -7,6 +7,17 @@
         .globl print_integer
 print_integer:
         srai    a0, a0, 1               # remove the tag bit
+        bgez    a0, print_digits
+        # Print a minus sign, then carry on with the positive number.
+        neg     a0, a0
+        addi    sp, sp, -16
+        sw      ra, 12(sp)
+        sw      a0, 8(sp)
+        li      a0, '-'
+        call    write_character
+        lw      a0, 8(sp)
+        lw      ra, 12(sp)
+        addi    sp, sp, 16
         # Falls through to print_digits.
 
 # print_digits: print the plain number in a0, which must not be negative.
