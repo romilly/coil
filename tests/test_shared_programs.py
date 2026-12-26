@@ -380,3 +380,13 @@ def test_recursive_function_measures_a_list() -> None:
 )
 def test_nil_is_a_value_of_its_own(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(if nil 1 2)", "2"),
+    ],
+)
+def test_nil_counts_as_false(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

@@ -88,8 +88,9 @@ class Interpreter:
         when_false: Expression,
         local_names: Names,
     ) -> Expression:
-        # Only false counts as false. Python would also treat 0 as false.
-        if self.evaluate(test, local_names) is False:
+        # Only false and nil count as false. Python would also treat 0 as false.
+        result = self.evaluate(test, local_names)
+        if result is False or result is None:
             return when_false
         return when_true
 
