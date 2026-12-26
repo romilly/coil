@@ -86,3 +86,7 @@ def test_multiplication_wraps() -> None:
 
 def test_quotient_rounds_towards_zero() -> None:
     assert_that(Interpreter().run("(quot -7 2)"), equal_to("-3"))
+
+
+def test_remainder_has_the_sign_of_the_first_number() -> None:
+    assert_that(Interpreter().run("(rem -7 2)"), equal_to("-1"))

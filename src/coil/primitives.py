@@ -25,6 +25,11 @@ def quotient(left: int, right: int) -> int:
     return wrap(size if (left < 0) == (right < 0) else -size)
 
 
+def remainder(left: int, right: int) -> int:
+    size = abs(left) % abs(right)
+    return -size if left < 0 else size
+
+
 def equal(left: Value, right: Value) -> bool:
     # Python treats True as 1 and False as 0, so compare the types as well.
     return type(left) is type(right) and left == right
@@ -40,5 +45,6 @@ PRIMITIVES: Names = {
     "-": Primitive(subtract),
     "*": Primitive(multiply),
     "quot": Primitive(quotient),
+    "rem": Primitive(remainder),
     "=": Primitive(equal),
 }
