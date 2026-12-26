@@ -74,3 +74,7 @@ def test_deep_recursion_is_allowed() -> None:
 
 def test_function_prints_without_its_details() -> None:
     assert_that(Interpreter().run("(fn [x] x)"), equal_to("<function>"))
+
+
+def test_subtraction() -> None:
+    assert_that(Interpreter().run("(- 2 5)"), equal_to("-3"))
