@@ -31,6 +31,8 @@ KNOWN_DIFFERENCES: dict[str, str] = {
     "; only a comment": "nil",
     # Tail calls use up the stack in Clojure, unless they are written with recur.
     "(defn countdown [n] (if (= n 0) n (countdown (+ n -1)))) (countdown 100000)": "error",
+    "(defn down [n] (let [m (- n 1)] (cond (= n 0) 0 true (down m)))) (down 100000)": "error",
+    "(declare b) (defn a [n] (b n 1)) (defn b [n m] (if (= n 0) m (a (- n m)))) (a 100000)": "error",
 }
 
 

@@ -70,7 +70,7 @@ def assemble(source: Path, folder: Path) -> str:
 
 def run_tool(command: list[str], input_text: str = "") -> str:
     result = subprocess.run(
-        command, input=input_text, capture_output=True, text=True, timeout=20
+        command, input=input_text, capture_output=True, text=True, timeout=10
     )
     if result.returncode != 0:
         raise RuntimeError(f"{command[0]} failed:\n{result.stderr}")

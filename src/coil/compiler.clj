@@ -286,12 +286,14 @@
 
 ; Scopes
 ;
-; A scope describes one point in the program. It is a list of two items:
+; A scope describes one point in the program. It is a list of three items:
 ; - the local names that are visible there, each with its distance from the
 ;   frame pointer, s0
 ; - the depth: how many words are on the stack below the frame pointer
+; - for the last thing that a function does, the count of the function's
+;   parameters, and nil everywhere else. A call there is a tail call
 
-(def top-level '(() 0))
+(def top-level '(() 0 nil))
 
 (defn scope-names [scope]
   (first scope))
@@ -299,15 +301,22 @@
 (defn scope-depth [scope]
   (second scope))
 
-; The scope after one more word is pushed on the stack.
+(defn scope-tail [scope]
+  (second (rest scope)))
+
+; The scope for something that is not the last thing a function does.
+(defn not-last [scope]
+  (list (scope-names scope) (scope-depth scope) nil))
+
+; The scope after an argument is pushed on the stack.
 (defn deeper [scope]
-  (list (scope-names scope) (+ 1 (scope-depth scope))))
+  (list (scope-names scope) (+ 1 (scope-depth scope)) nil))
 
 ; The scope after a word is pushed that is the value of a name.
 (defn with-local [name scope]
   (let [depth (+ 1 (scope-depth scope))
         entry (list name (* -4 depth))]
-    (list (cons entry (scope-names scope)) depth)))
+    (list (cons entry (scope-names scope)) depth (scope-tail scope))))
 
 ; Find the entry for a name in a table, or nil. The first item of each entry
 ; is its name.
@@ -362,10 +371,11 @@
             '(call load_global)))))
 
 (defn compile-each [expressions scope]
-  (if (empty? expressions)
-    '()
-    (concat (compile-expression (first expressions) scope)
-            (compile-each (rest expressions) scope))))
+  (cond
+    (empty? expressions) '()
+    (empty? (rest expressions)) (compile-expression (first expressions) scope)
+    true (concat (compile-expression (first expressions) (not-last scope))
+                 (compile-each (rest expressions) scope))))
 
 ; The value of the last expression is left in a0.
 (defn compile-body [expressions scope]
@@ -376,7 +386,7 @@
 (defn compile-def [arguments scope]
   (if (= (length arguments) 2)
     (if (symbol? (first arguments))
-      (concat (compile-expression (second arguments) scope)
+      (concat (compile-expression (second arguments) (not-last scope))
               (list (list 'la 'a1 (list 'global (first arguments)))
                     '(sw a0 (0 a1))))
       mistake)
@@ -387,7 +397,7 @@
   (let [else-label (new-label)
         end-label  (new-label)]
     (concat
-      (compile-expression test scope)
+      (compile-expression test (not-last scope))
       (list '(andi t0 a0 -9)
             (list 'beqz 't0 else-label))
       (compile-expression when-true scope)
@@ -419,7 +429,7 @@
 (defn compile-bindings [bindings body scope]
   (if (empty? bindings)
     (compile-body body scope)
-    (concat (compile-expression (second bindings) scope)
+    (concat (compile-expression (second bindings) (not-last scope))
             push
             (compile-bindings (rest (rest bindings))
                               body
@@ -454,13 +464,20 @@
             push
             (compile-arguments (rest arguments) (deeper scope)))))
 
+; A tail call replaces the current function, so it never comes back here.
+(defn compile-jump [scope]
+  (if (scope-tail scope)
+    (list (list 'li 'a1 (scope-tail scope))
+          '(j tail_call))
+    '((call call_function)
+      (addi sp sp 4))))
+
 (defn compile-call [function arguments scope]
-  (concat (compile-expression function scope)
+  (concat (compile-expression function (not-last scope))
           push
           (compile-arguments arguments (deeper scope))
-          (list (list 'li 'a0 (length arguments))
-                '(call call_function)
-                '(addi sp sp 4))))
+          (list (list 'li 'a0 (length arguments)))
+          (compile-jump scope)))
 
 ; Functions
 ;
@@ -483,8 +500,10 @@
                      (cons (list (first parameters) offset) names))))
 
 (defn function-scope [parameters]
-  (list (parameter-names parameters (* 4 (+ 1 (length parameters))) '())
-        0))
+  (let [count (length parameters)]
+    (list (parameter-names parameters (* 4 (+ 1 count)) '())
+          0
+          count)))
 
 (defn compile-function-body [parameters body]
   (let [count (length parameters)]

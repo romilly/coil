@@ -23,6 +23,31 @@ make_function:
         addi    sp, sp, 4
         ret
 
+# tail_call: the current function, which has a1 parameters, ends by calling
+# another one, with a0 arguments. Move the new function and its arguments up
+# the stack, over the current ones, then call it.
+        .globl tail_call
+tail_call:
+        lw      ra, 4(s0)               # return to the caller of this function
+        slli    t0, a1, 2
+        add     t0, t0, s0
+        addi    t0, t0, 8               # t0: the place of the current function
+        slli    t1, a0, 2
+        add     t1, t1, sp              # t1: the new function
+        lw      s0, 0(s0)               # the frame pointer of the caller
+        mv      t2, a0                  # how many arguments are left to move
+tail_call_next:
+        lw      t3, 0(t1)
+        sw      t3, 0(t0)
+        beqz    t2, tail_call_moved
+        addi    t0, t0, -4
+        addi    t1, t1, -4
+        addi    t2, t2, -1
+        j       tail_call_next
+tail_call_moved:
+        mv      sp, t0
+        # Falls through to call_function.
+
 # call_function: jump to the code of the function, which lies just above its
 # arguments on the stack. The function returns straight to our caller.
         .globl call_function

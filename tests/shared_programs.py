@@ -98,6 +98,8 @@ PROGRAMS: dict[str, str] = {
     # Deep recursion, and tail calls that must not use up the stack
     "(defn sum [n] (if (= n 0) 0 (+ n (sum (+ n -1))))) (sum 1000)": "500500",
     "(defn countdown [n] (if (= n 0) n (countdown (+ n -1)))) (countdown 100000)": "0",
+    "(defn down [n] (let [m (- n 1)] (cond (= n 0) 0 true (down m)))) (down 100000)": "0",
+    "(declare b) (defn a [n] (b n 1)) (defn b [n m] (if (= n 0) m (a (- n m)))) (a 100000)": "1",
     # Quoting
     "(quote a)": "a",
     "'a": "a",
@@ -339,4 +341,7 @@ COMPILED_SO_FAR = [
     "((fn [x] x) 1 2)",
     "(fn [1] 2)",
     "((fn [n] (missing) n) 1)",
+    "(defn countdown [n] (if (= n 0) n (countdown (+ n -1)))) (countdown 100000)",
+    "(defn down [n] (let [m (- n 1)] (cond (= n 0) 0 true (down m)))) (down 100000)",
+    "(declare b) (defn a [n] (b n 1)) (defn b [n m] (if (= n 0) m (a (- n m)))) (a 100000)",
 ]
