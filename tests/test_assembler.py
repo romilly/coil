@@ -238,6 +238,12 @@ def test_whole_runtime_has_the_right_code(
     check_whole_program(source, compiled_assembler)
 
 
+def test_pico_runtime_has_its_own_memory_layout() -> None:
+    # Only the places of the printer and the program are left to the linker.
+    needed = names_needed(runtime_source(PICO_FILES))
+    assert_that(needed, equal_to(["printer_header", "program_header"]))
+
+
 def check_whole_program(
     program: str, compiled_assembler: Callable[[str], str]
 ) -> None:

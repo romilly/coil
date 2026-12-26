@@ -8,11 +8,13 @@ from coil.adapters.debugger import Debugger
 from coil.adapters.program_builder import (
     END_OF_INPUT,
     HEADER,
+    RUNTIME,
     ProgramBuilder,
     find_labels,
 )
 
 BOARD_FILES = [
+    "layout_pico.s",
     "registers_pico.s",
     "start_pico.s",
     "clock_pico.s",
@@ -24,8 +26,8 @@ BOARD_FILES = [
 class PicoRunner(CompilingRunner):
     """Close this after use, so that another program can use the debug probe."""
 
-    def __init__(self, heap_size: str = "7M") -> None:
-        self.builder = ProgramBuilder(BOARD_FILES, "pico.ld", heap_size)
+    def __init__(self) -> None:
+        self.builder = ProgramBuilder(BOARD_FILES, ["-T", str(RUNTIME / "pico.ld")])
         self.runtime = self.builder.build_runtime()
         self.runtime_labels = find_labels(self.runtime)
         self.debugger = Debugger()

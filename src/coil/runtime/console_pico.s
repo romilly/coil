@@ -1,7 +1,7 @@
 # The console for a Pico 2 that is connected to a debugger. The debugger puts
 # the input in one buffer before the program starts, and reads the output from
 # another when the program has halted. The addresses of the buffers are in
-# pico.ld.
+# layout_pico.s.
 
         .balign 4
 input_next:                             # where to read the next character
@@ -15,7 +15,7 @@ output_next:                            # where to write the next character
 send_character:
         la      t0, output_next
         lw      t1, 0(t0)
-        la      t2, output_buffer_end
+        li      t2, output_buffer_end
         beq     t1, t2, stop
         sb      a0, 0(t1)
         addi    t1, t1, 1

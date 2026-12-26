@@ -46,18 +46,18 @@ HEADER = ".word program\n.word globals_start\n.word globals_end\n"
 
 
 class ProgramBuilder:
-    """Builds programs for one board, which has its own console and memory layout."""
+    """Builds programs for one board, which has its own console and memory layout.
+
+    The layout is a list of options for the linker.
+    """
 
     def __init__(
         self,
         board_files: list[str],
-        linker_script: str,
-        heap_size: str,
+        layout: list[str],
         always_collect: bool = False,
     ) -> None:
-        # The linker ignores the size unless it comes before the script.
-        script = str(RUNTIME / linker_script)
-        self.layout = [f"--defsym=HEAP_SIZE={heap_size}", "-T", script]
+        self.layout = layout
         self.runtime_folder = TemporaryDirectory()
         folder = Path(self.runtime_folder.name)
         runtime = assemble(
