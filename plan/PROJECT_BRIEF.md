@@ -165,6 +165,7 @@ This sketch shows the intended style:
 - A cell that has been copied is marked with the word 40, followed by its new address, so that it is copied only once.
 - A runtime routine must not hold a pointer only in a register when it makes a cell, because the collector would not see it. The two words passed to `make_cell` are safe.
 - A build option makes the collector run every time a cell is made, for testing.
+- Measured on 26 December 2026: the compiler can compile itself in a heap of 2304 KB, counting both halves, but not in 2176 KB. Its stack fits in 1 MB, and its code takes about 40 KB. That suits the Pico Plus 2, but a plain Pico 2 would need a much more economical compiler.
 
 ## Main risks
 
