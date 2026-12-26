@@ -89,8 +89,17 @@ def build_on_pico(
     It will run on this runtime, or on the one that the PC built if there is none.
     """
     compiler = assembly_of[COMPILER.read_text()].result()
-    assembler = assembly_of[ASSEMBLER.read_text()].result()
     assembly = runner.run_assembly(compiler, source)
+    return assemble_on_pico(assembly, runner, assembly_of, runtime)
+
+
+def assemble_on_pico(
+    assembly: str,
+    runner: PicoRunner,
+    assembly_of: dict[str, Future[str]],
+    runtime: Runtime | None = None,
+) -> str:
+    assembler = assembly_of[ASSEMBLER.read_text()].result()
     return runner.run_assembly(assembler, runner.assembler_input(assembly, runtime))
 
 
@@ -112,15 +121,6 @@ def test_program_is_built_and_run_on_the_pico(
 ) -> None:
     machine_code = build_on_pico(source, runner, assembly_of)
     assert_that(runner.run_machine_code(machine_code, input_text), equal_to(expected))
-
-
-def test_compiler_built_on_the_pico_compiles_itself_identically(
-    runner: PicoRunner, assembly_of: dict[str, Future[str]]
-) -> None:
-    source = COMPILER.read_text()
-    machine_code = build_on_pico(source, runner, assembly_of)
-    assembly = runner.run_machine_code(machine_code, source)
-    assert assembly.splitlines() == assembly_of[source].result().splitlines()
 
 
 @pytest.fixture(scope="module")
@@ -171,22 +171,43 @@ def test_program_runs_on_the_runtime_that_the_pico_assembled(
     assert_that(output, equal_to(expected))
 
 
+@pytest.fixture(scope="module")
+def built_compiler(
+    runner: PicoRunner, assembly_of: dict[str, Future[str]], coil_runtime: Runtime
+) -> str:
+    """The compiler's machine code. Share it, because it takes a while to build.
+
+    It starts from the interpreter's assembly, which another test shows to be the same
+    as the board's own.
+    """
+    assembly = assembly_of[COMPILER.read_text()].result()
+    return assemble_on_pico(assembly, runner, assembly_of, coil_runtime)
+
+
+def test_compiler_built_on_the_pico_compiles_itself_identically(
+    runner: PicoRunner,
+    assembly_of: dict[str, Future[str]],
+    coil_runtime: Runtime,
+    built_compiler: str,
+) -> None:
+    source = COMPILER.read_text()
+    assembly = runner.run_machine_code(built_compiler, source, coil_runtime)
+    assert assembly.splitlines() == assembly_of[source].result().splitlines()
+
+
 def test_runtime_that_the_pico_assembled_builds_itself_identically(
     runner: PicoRunner,
     assembly_of: dict[str, Future[str]],
     runtime_text: str,
     coil_runtime: Runtime,
+    built_compiler: str,
 ) -> None:
     # Copies built by the PC only turn the compiler and the assembler into COIL's
     # own machine code. That code then does the work, on the new runtime.
-    def run_tool_on_pico(tool: Path, input_text: str) -> str:
-        assembly = assembly_of[tool.read_text()].result()
-        assembler = assembly_of[ASSEMBLER.read_text()].result()
-        machine_code = runner.run_assembly(
-            assembler, runner.assembler_input(assembly, coil_runtime)
-        )
-        return runner.run_machine_code(machine_code, input_text, coil_runtime)
-
-    printer = run_tool_on_pico(COMPILER, PRINTER.read_text())
-    second_runtime = run_tool_on_pico(ASSEMBLER, runtime_input(printer))
+    assembly = assembly_of[ASSEMBLER.read_text()].result()
+    built_assembler = assemble_on_pico(assembly, runner, assembly_of, coil_runtime)
+    printer = runner.run_machine_code(built_compiler, PRINTER.read_text(), coil_runtime)
+    second_runtime = runner.run_machine_code(
+        built_assembler, runtime_input(printer), coil_runtime
+    )
     assert second_runtime.splitlines() == runtime_text.splitlines()
