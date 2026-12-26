@@ -1,11 +1,14 @@
 import shutil
+from collections.abc import Callable
 
 import pytest
 from hamcrest import assert_that, equal_to
 
-from coil.adapters.program_builder import ASSEMBLER
+from coil.adapters.program_builder import ASSEMBLER, COMPILER, compile_to_assembly
+from coil.adapters.qemu_runner import QemuRunner
 from coil.interpreter import Interpreter
-from tests.gnu_assembler import assemble_with_gnu
+from tests.gnu_assembler import assemble_with_gnu, names_needed
+from tests.shared_programs import PROGRAMS, UNREADABLE
 
 pytestmark = pytest.mark.skipif(
     shutil.which("riscv64-unknown-elf-as") is None,
@@ -106,3 +109,40 @@ def test_reference_has_the_right_code(assembly: str) -> None:
 )
 def test_mistake_is_an_error(assembly: str) -> None:
     assert_that(assemble(assembly), equal_to("error"))
+
+
+# A program begins with the addresses that the runtime needs to know.
+HEADER = ".word program\n.word globals_start\n.word globals_end\n"
+
+READABLE = "\n".join(source for source in PROGRAMS if source not in UNREADABLE)
+
+
+@pytest.fixture(scope="module")
+def compiled_assembler() -> Callable[[str], str]:
+    """The assembler, compiled and run under QEMU, which suits large programs."""
+    runner = QemuRunner()
+    program = compile_to_assembly(ASSEMBLER.read_text())
+    return lambda assembly: runner.run_assembly(program, f"{ADDRESS}\n{assembly}")
+
+
+@pytest.mark.skipif(
+    shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
+)
+@pytest.mark.parametrize(
+    "source",
+    [COMPILER.read_text(), ASSEMBLER.read_text(), READABLE],
+    ids=["compiler", "assembler", "shared-programs"],
+)
+def test_whole_program_has_the_right_code(
+    source: str, compiled_assembler: Callable[[str], str]
+) -> None:
+    program = HEADER + compile_to_assembly(source)
+    # Any addresses will do for the runtime, as long as jumps can reach them.
+    runtime = "".join(
+        f".equ {name},{ADDRESS - 4096 + 4 * position}\n"
+        for position, name in enumerate(names_needed(program))
+    )
+    assembly = runtime + program
+    # Comparing lines makes a difference easier to find in the test's report.
+    expected = assemble_with_gnu(assembly, ADDRESS).splitlines()
+    assert compiled_assembler(assembly).splitlines() == expected

@@ -23,3 +23,12 @@ def assemble_with_gnu(assembly: str, address: int) -> str:
         run_tool([*LINK, "-T", str(script), str(folder / "a.o"), "-o", str(linked)])
         run_tool([f"{GNU}objcopy", "-O", "binary", str(linked), str(code)])
         return "".join(f"{word:08x}\n" for (word,) in iter_unpack("<I", code.read_bytes()))
+
+
+def names_needed(assembly: str) -> list[str]:
+    """Return the names that some assembly uses but does not define."""
+    with TemporaryDirectory() as name:
+        source, assembled = Path(name) / "a.s", Path(name) / "a.o"
+        source.write_text(assembly)
+        run_tool([*ASSEMBLE, str(source), "-o", str(assembled)])
+        return run_tool([f"{GNU}nm", "-u", "-j", str(assembled)]).split()
