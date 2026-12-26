@@ -30,3 +30,7 @@ def test_defined_name_can_be_used_later() -> None:
 
 def test_if_chooses_the_second_branch_when_false() -> None:
     assert_that(Interpreter().run("(if false 1 2)"), equal_to("2"))
+
+
+def test_zero_counts_as_true() -> None:
+    assert_that(Interpreter().run("(if 0 1 2)"), equal_to("1"))

@@ -42,7 +42,8 @@ class Interpreter:
     def choose(
         self, test: Expression, when_true: Expression, when_false: Expression
     ) -> int:
-        chosen = when_true if self.evaluate(test) else when_false
+        # Only false counts as false. Python would also treat 0 as false.
+        chosen = when_false if self.evaluate(test) is False else when_true
         return self.evaluate(chosen)
 
 
