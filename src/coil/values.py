@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from coil.reader import Expression
+from coil.reader import Expression, Symbol
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ class Function:
         return self.names_around_it | own_names
 
 
-type Value = int | bool | Primitive | Function
+type Value = int | bool | Symbol | Primitive | Function
 type Names = dict[str, Value]
 
 
@@ -37,4 +37,6 @@ def to_text(value: Value) -> str:
         return "false"
     if isinstance(value, Function | Primitive):
         return "<function>"
+    if isinstance(value, Symbol):
+        return value.name
     return str(value)

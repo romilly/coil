@@ -193,3 +193,7 @@ def test_commas_count_as_spaces() -> None:
 )
 def test_malformed_integer_is_an_error(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+def test_quoted_symbol_is_not_evaluated() -> None:
+    assert_that(Interpreter().run("(quote a)"), equal_to("a"))
