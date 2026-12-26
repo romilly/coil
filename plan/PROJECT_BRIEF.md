@@ -1,0 +1,185 @@
+# COIL, a bootstrapped functional language for the Pico 2: project brief
+
+Written 26 December 2026. Revised the same day, after review.
+
+## Purpose
+
+Build a small functional language whose compiler is written in the language itself, running on the RISC-V cores of a Raspberry Pi Pico 2.
+
+The project is educational. A student should be able to read all of it: compiler, runtime and tests. It may later grow into a small language-based operating system, but that is not part of the first version.
+
+**When readability and speed conflict, readability wins.**
+
+## Decided
+
+- the project and language are called COIL: Compiler Oriented Interpretive Language.
+
+- The target is the RP2350's Hazard3 RISC-V cores (RV32IMAC).
+- The first stage may be built on a PC. A bootstrap from hand-entered hex is not required.
+- Code should be as readable as possible from the start.
+
+- The main board is the Pimoroni Pico Plus 2 (8 MB PSRAM, 16 MB flash).
+  First boot uses SRAM only; the heap moves to PSRAM afterwards.
+  Heap start and size are constants, so a plain Pico 2 also works.
+  Self-compilation on a plain Pico 2 is a stretch goal.
+
+- Clojure-style syntax, limited to a small subset.
+- A Python interpreter on the PC runs the compiler the first time.
+- Assembly is hand-written only for the runtime.
+- QEMU is used for most testing; the Pico is needed only for hardware work.
+
+## How the bootstrap works
+
+1. **Interpreter (Python).** A plain evaluator for the language. It doubles as the executable specification.
+2. **Compiler (written in the language).** Translates source into RISC-V assembly. The interpreter runs it the first time.
+3. **Runtime (assembly).** Startup, UART, memory allocation and garbage collection.
+4. **Self-compilation.**
+   - The interpreter runs the compiler on the compiler's own source, giving assembly A.
+   - A is assembled and run under QEMU on the same source, giving assembly B.
+   - The bootstrap succeeds when A and B are identical.
+
+A cross-assembler on the PC turns assembly into machine code. Compiling on the Pico alone would also need an assembler written in the language. That is a later stage.
+
+## The language
+
+Special forms: `def`, `defn`, `fn`, `if`, `cond`, `let`, `quote` (and `'x`).
+
+Values: integers, symbols, lists, functions, `true`, `false`.
+
+Starting primitives: `cons`, `first`, `rest`, `list`, `concat`, `empty?`, `seq?`, `symbol?`, `integer?`, `+`, `-`, `*`, `quot`, `rem`, `<`, `=`.
+
+Primitives for text and labels: read a character, write a character, convert between symbols and lists of character codes, and `new-label`. All but `new-label` still need names.
+
+```clojure
+(defn length [items]
+  (if (empty? items)
+    0
+    (+ 1 (length (rest items)))))
+
+(length '(a b c))   ; 3
+```
+
+Rules:
+
+- `[...]` is read as an ordinary list. There is no vector type.
+- `cons` only adds to a list. There are no dotted pairs.
+- Only `false` counts as false. The empty list counts as true, as in Clojure.
+- There is no `nil`. `first` of an empty list is an error (Clojure returns `nil`).
+- Every tail call is compiled as a jump, so there is no `recur`.
+- Global names are looked up when used, so functions can refer to later ones.
+- `=` compares lists by structure, as in Clojure.
+- Arguments are evaluated from left to right. Without this rule, `new-label` could make assembly A and B differ.
+- Integers are 31-bit signed values and wrap on overflow. The Python interpreter must wrap too, because it is the specification.
+- An error prints a fixed error line and halts, so that a test can expect it as output.
+
+Left out: vectors, maps, keywords, lazy sequences, macros, Java interop, floating point.
+
+### Checking against real Clojure
+
+Many test programs should also run in Clojure, which gives an independent check. Known differences:
+
+- Deep recursion can overflow the JVM stack.
+- Clojure needs `declare` for forward references.
+- Clojure integers are 64-bit; ours will be smaller.
+- Use `seq?`, not `list?`. In Clojure, `(list? (cons 1 '(2)))` is false.
+- `(seq? '[a b])` is false in Clojure, where `[a b]` is a vector, but true in COIL. This affects running the compiler itself under Clojure.
+
+## The compiler
+
+- The result of every expression is left in `a0`.
+- Everything else goes on the stack. There is no register allocator or optimiser.
+- `false` is represented by zero, so a test is a single `beqz`.
+- Generated code is a list of instructions, and each instruction is a list.
+- The reader and printer are written in the language, with text as lists of character codes.
+- `new-label` is a primitive counter. This is simpler than passing a counter through the compiler, and it is deterministic.
+
+This sketch shows the intended style:
+
+```clojure
+; The result of any expression is left in a0. False is zero.
+(defn compile-if [expr env]
+  (let [else-label (new-label)
+        end-label  (new-label)]
+    (concat
+      (compile (if-test expr) env)
+      (list (list 'beqz 'a0 else-label))
+      (compile (if-then expr) env)
+      (list (list 'j end-label)
+            (list 'label else-label))
+      (compile (if-else expr) env)
+      (list (list 'label end-label)))))
+```
+
+## The runtime
+
+- Values are tagged in their low bits. An integer has low bit 1, leaving 31 bits for the number. Lists, symbols and functions use the other low-bit patterns.
+- `false` is the word 0. The integer 0 is stored as 1, so it still counts as true.
+- Every heap object is a cell of two 32-bit words (8 bytes), so the collector needs no size headers. A closure is a cell holding a code address and a list of captured values.
+- Use a simple copying collector. It halves the usable heap but is easy to explain.
+- Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
+- Use the UART for the console, through a debug probe. Do not write a USB stack.
+- QEMU's generic RISC-V board has a different UART from the Pico, so each has its own small console file.
+- A UART has no end of file, so source text needs an end-of-input marker. The marker is still to be chosen.
+
+## Main risks
+
+- **Garbage collection bugs.** These are hard to trace. Add a test mode that collects on every allocation.
+- **Python recursion.** The interpreter must handle tail calls with a loop. Deep non-tail recursion can hit Python's limit, but in Python 3.12 calls between pure Python functions do not use the C stack, so the limit can be raised a long way.
+- **Stack depth on the Pico.** Recursion over long lists, such as the compiler's own output, may need more stack than the board can spare.
+
+## Testing
+
+Work test-first. Keep one shared set of small programs with expected output, and run it through a single interface, `run(source) -> output`, with three implementations:
+
+1. the Python interpreter
+2. compiled code under QEMU
+3. compiled code on the Pico 2
+
+The output is the printed value of the program's last expression.
+
+## Milestones
+
+1. **Interpreter:** passes the shared tests.
+2. **Walking skeleton:** compile a program that is a single integer, run it under QEMU, and check the printed result.
+3. **Grow the compiler:** arithmetic, `if`, `let`, functions, tail calls, closures, lists.
+4. **Garbage collector:** passes all tests while collecting on every allocation.
+5. **Self-compilation under QEMU:** assembly A equals assembly B.
+6. **Pico 2:** boot on a RISC-V core, use the UART, pass the shared tests.
+7. **Stand-alone:** an assembler written in the language, and compilation on the Pico itself.
+
+## Open questions
+
+1. **Types.** The first version is dynamically typed. Whether to add static types later is deferred.
+2. **Small details.** The end-of-input marker, the wording of the error line, the names of the text primitives, and the exact tag patterns for lists, symbols and functions.
+
+## Environment
+
+- Development machine: `trend` (Linux Mint, Intel, 64 GB RAM).
+- Repository location: `~/git/active/<name>`.
+- Python virtual environment: `venv`, not `.venv`.
+- Licence: MIT.
+- Needed on `trend`: QEMU with 32-bit RISC-V support (`qemu-system-riscv32`) and a RISC-V assembler and linker that can target RV32. Both are available from apt, as `qemu-system-misc` and `binutils-riscv64-unknown-elf`. They are first needed at milestone 2.
+- Clojure is already installed on `trend`.
+
+## Instructions for Claude Code
+
+- Choose the simplest solution that works.
+- Do not add a command-line interface unless asked. Python code should also work when pasted into a Jupyter notebook.
+- Write the test first, and take small steps.
+- Say plainly when something is uncertain. Check RP2350 details against the datasheet, not memory.
+- Keep functions short, and use full words for names.
+- Comment on why, not what. Assembly is the exception: explain each block.
+
+### First session
+
+1. Read this brief and raise any problems with it.
+2. Romilly has already created this repository and added an empty venv. Complete the MIT licence, and update `README.md`, requirements.txt, requirements-test.txt and `CLAUDE.md` drawn from the instructions above.
+3. Check that QEMU and the RISC-V assembler are installed.
+4. Start milestone 1 with a failing test for reading and evaluating an integer.
+
+## Related work
+
+- [Lisp compiler for the RP2350's RISC-V cores](https://hackster.io/news/david-johnson-davies-builds-a-lisp-compiler-for-the-rp2350-s-risc-v-cores-in-lisp-naturally-11f8f2062087), written in uLisp by David Johnson-Davies. The closest existing project.
+- [Bare-metal dual-core example for the Pico 2](https://github.com/chalandi/blinky_pico2_dual_core_nosdk), no SDK, supports the RISC-V cores. It is GPL-3.0, so do not copy its code into an MIT project.
+- [MicroHs](https://hackage.haskell.org/package/MicroHs-0.15.0.0), a self-compiling Haskell that uses combinators, with a C runtime small enough for microcontrollers.
+- Project Oberon, by Wirth and Gutknecht: a complete system, from processor to compiler and operating system, described in one book.
