@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 from coil.interpreter import Interpreter
+from coil.mistakes import Mistake
 from coil.reader import is_unfinished, read_program
 from coil.values import to_text
 
@@ -26,8 +27,13 @@ def repl(
             # Leave the terminal's own prompt at the start of a line.
             write_line("")
             return
-        for expression in read_program(source):
-            write_line(to_text(interpreter.evaluate(expression, {})))
+        try:
+            for expression in read_program(source):
+                write_line(to_text(interpreter.evaluate(expression, {})))
+        except Mistake as mistake:
+            write_line(f"error: {mistake}")
+        except RecursionError:
+            write_line("error: too many calls inside one another")
 
 
 def read_entry(read_line: Callable[[str], str]) -> str:

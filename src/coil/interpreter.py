@@ -5,6 +5,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from coil.console import Console
+from coil.mistakes import Mistake
 from coil.ports.program_runner import ProgramRunner
 from coil.primitives import PRIMITIVES, label_maker, on_integers
 from coil.reader import Expression, Symbol, read_program
@@ -78,20 +79,37 @@ class Interpreter(ProgramRunner):
     def look_up(self, name: str, local_names: Names) -> Value:
         if name in local_names:
             return local_names[name]
-        return self.global_names[name]
+        if name in self.global_names:
+            return self.global_names[name]
+        raise Mistake(f"{name} has no value")
 
     def evaluate_list(
         self, items: tuple[Expression, ...], local_names: Names
     ) -> Value | TailCall:
         first = items[0]
         if isinstance(first, Symbol) and first.name in self.special_forms:
-            return self.special_forms[first.name](items[1:], local_names)
+            return self.evaluate_form(first.name, items[1:], local_names)
         callee, *arguments = [self.evaluate(item, local_names) for item in items]
         if isinstance(callee, Function):
             return self.run_body(callee.body, callee.names_for_call(arguments))
         if isinstance(callee, Primitive):
-            return callee.operation(*arguments)
-        raise ValueError(f"Not a function: {callee}")
+            try:
+                return callee.operation(*arguments)
+            except TypeError:
+                # Primitives check the kinds of their arguments, but leave their
+                # number to Python.
+                name = to_text(first) if isinstance(first, Symbol) else "a primitive"
+                raise Mistake(f"wrong number of arguments for {name}") from None
+        raise Mistake(f"{to_text(callee)} is not a function")
+
+    def evaluate_form(
+        self, name: str, arguments: Arguments, local_names: Names
+    ) -> Value | TailCall:
+        try:
+            return self.special_forms[name](arguments, local_names)
+        except ValueError:
+            # Python could not split the arguments into the parts that the form needs.
+            raise Mistake(f"badly formed {name}") from None
 
     def run_body(self, body: Arguments, local_names: Names) -> TailCall:
         """Evaluate all but the last expression, which is left as a tail call."""
@@ -126,7 +144,7 @@ class Interpreter(ProgramRunner):
     def choose(self, arguments: Arguments, local_names: Names) -> TailCall:
         test, when_true, *when_false = arguments
         if len(when_false) > 1:
-            raise ValueError("An if has at most three parts")
+            raise Mistake("badly formed if")
         if self.is_true(test, local_names):
             return TailCall(when_true, local_names)
         return self.run_body(when_false, local_names)
@@ -147,7 +165,7 @@ class Interpreter(ProgramRunner):
     def let(self, arguments: Arguments, local_names: Names) -> TailCall:
         bindings, *body = arguments
         if not isinstance(bindings, tuple):
-            raise ValueError(f"Not a list of names and values: {bindings}")
+            raise Mistake("badly formed let")
         for name, value in zip(bindings[::2], bindings[1::2], strict=True):
             # Make a new dictionary, because a function may have kept the old one.
             new_name = {name_of(name): self.evaluate(value, local_names)}
@@ -158,10 +176,10 @@ class Interpreter(ProgramRunner):
 def names_of(parameters: Expression) -> list[str]:
     if isinstance(parameters, tuple):
         return [name_of(parameter) for parameter in parameters]
-    raise ValueError(f"Not a list of names: {parameters}")
+    raise Mistake("badly formed fn")
 
 
 def name_of(expression: Expression) -> str:
     if isinstance(expression, Symbol):
         return expression.name
-    raise ValueError(f"Not a name: {expression}")
+    raise Mistake(f"{to_text(expression)} is not a name")

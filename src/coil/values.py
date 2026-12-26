@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from coil.mistakes import Mistake
 from coil.reader import Expression, Symbol
 
 
@@ -22,6 +23,12 @@ class Function:
     names_around_it: "Names"
 
     def names_for_call(self, arguments: list["Value"]) -> "Names":
+        expected = len(self.parameters)
+        if len(arguments) != expected:
+            plural = "" if expected == 1 else "s"
+            raise Mistake(
+                f"expected {expected} argument{plural}, but was given {len(arguments)}"
+            )
         own_names = dict(zip(self.parameters, arguments, strict=True))
         return self.names_around_it | own_names
 

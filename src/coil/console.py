@@ -2,6 +2,8 @@
 
 from collections.abc import Iterator
 
+from coil.primitives import character_of
+
 
 class Console:
     def __init__(self) -> None:
@@ -17,7 +19,7 @@ class Console:
         return None if character is None else ord(character)
 
     def write_character(self, code: int) -> None:
-        self.written.append(chr(code))
+        self.written.append(character_of(code))
 
     def written_text(self) -> str:
         return "".join(self.written)

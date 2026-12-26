@@ -4,6 +4,7 @@ import re
 from dataclasses import dataclass
 
 from coil.integers import check_range
+from coil.mistakes import Mistake
 
 # Square brackets make an ordinary list. They only help the human reader.
 CLOSING_BRACKETS = {"(": ")", "[": "]"}
@@ -49,7 +50,11 @@ def split_into_tokens(source: str) -> list[str]:
 
 def read_expression(tokens: list[str]) -> Expression:
     """Read one expression, removing its tokens from the front of the list."""
+    if not tokens:
+        raise Mistake("the program ends too soon")
     token = tokens.pop(0)
+    if token in CLOSING_BRACKETS.values():
+        raise Mistake("a closing bracket is out of place")
     if token in CLOSING_BRACKETS:
         return read_list(tokens, CLOSING_BRACKETS[token])
     if token == "'":
@@ -59,7 +64,7 @@ def read_expression(tokens: list[str]) -> Expression:
 
 def read_list(tokens: list[str], closing_bracket: str) -> Expression:
     items: list[Expression] = []
-    while tokens[0] != closing_bracket:
+    while tokens[:1] != [closing_bracket]:
         items.append(read_expression(tokens))
     tokens.pop(0)
     return tuple(items)
@@ -76,4 +81,4 @@ def read_atom(token: str) -> Expression:
 def read_integer(token: str) -> int:
     if INTEGER.fullmatch(token):
         return check_range(int(token))
-    raise ValueError(f"Malformed integer: {token}")
+    raise Mistake(f"{token} is not a well-formed integer")

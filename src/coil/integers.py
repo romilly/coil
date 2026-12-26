@@ -3,6 +3,8 @@
 One bit of each 32-bit word is a tag, which leaves 31 bits for the number.
 """
 
+from coil.mistakes import Mistake
+
 SMALLEST_INTEGER = -(2**30)
 LARGEST_INTEGER = 2**30 - 1
 INTEGER_COUNT = 2**31
@@ -16,4 +18,4 @@ def wrap(number: int) -> int:
 def check_range(number: int) -> int:
     if SMALLEST_INTEGER <= number <= LARGEST_INTEGER:
         return number
-    raise ValueError(f"Integer does not fit in 31 bits: {number}")
+    raise Mistake(f"{number} does not fit in 31 bits")

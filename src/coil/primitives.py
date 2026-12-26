@@ -3,10 +3,12 @@
 from collections.abc import Callable
 from itertools import chain, count, pairwise
 from math import prod
+from sys import maxunicode
 
 from coil.integers import wrap
+from coil.mistakes import Mistake
 from coil.reader import Symbol
-from coil.values import Names, Primitive, Value
+from coil.values import Names, Primitive, Value, to_text
 
 type Items = tuple[Value, ...]
 
@@ -25,14 +27,21 @@ def multiply(*numbers: int) -> int:
 
 
 def quotient(left: int, right: int) -> int:
+    check_divisor(right)
     # Python rounds down, but Clojure and RISC-V round towards zero.
     size = abs(left) // abs(right)
     return wrap(size if (left < 0) == (right < 0) else -size)
 
 
 def remainder(left: int, right: int) -> int:
+    check_divisor(right)
     size = abs(left) % abs(right)
     return -size if left < 0 else size
+
+
+def check_divisor(number: int) -> None:
+    if number == 0:
+        raise Mistake("a number cannot be divided by 0")
 
 
 def bit_and(first: int, second: int, *others: int) -> int:
@@ -84,7 +93,7 @@ def items_of(value: Value) -> Items:
         return ()
     if isinstance(value, tuple):
         return value
-    raise ValueError(f"Not a list: {value}")
+    raise Mistake(f"{to_text(value)} is not a list")
 
 
 def cons(item: Value, items: Value) -> Items:
@@ -127,7 +136,7 @@ def is_integer(value: Value) -> bool:
 def symbol_to_characters(symbol: Value) -> Items:
     if isinstance(symbol, Symbol):
         return tuple(ord(character) for character in symbol.name)
-    raise ValueError(f"Not a symbol: {symbol}")
+    raise Mistake(f"{to_text(symbol)} is not a symbol")
 
 
 def characters_to_symbol(codes: Value) -> Symbol:
@@ -135,9 +144,9 @@ def characters_to_symbol(codes: Value) -> Symbol:
 
 
 def character_of(code: Value) -> str:
-    if isinstance(code, int) and is_integer(code):
+    if isinstance(code, int) and is_integer(code) and 0 <= code <= maxunicode:
         return chr(code)
-    raise ValueError(f"Not a character code: {code}")
+    raise Mistake(f"{to_text(code)} is not a character code")
 
 
 def label_maker() -> Callable[[], Symbol]:
@@ -150,8 +159,9 @@ def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
     def checked_operation(*values: Value) -> Value:
-        if not all(is_integer(value) for value in values):
-            raise ValueError(f"Not all integers: {values}")
+        for value in values:
+            if not is_integer(value):
+                raise Mistake(f"{to_text(value)} is not an integer")
         return operation(*values)
 
     return Primitive(checked_operation)
