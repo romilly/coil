@@ -62,10 +62,16 @@ class ProgramBuilder:
         """Assemble the program and link it with the runtime."""
         source = folder / "program.s"
         source.write_text(HEADER + assembly)
-        program = folder / "program.elf"
-        objects = [assemble(source, folder), *self.runtime]
-        run_tool([*LINK, *self.layout, *objects, "-o", str(program)])
-        return program
+        return self.link([assemble(source, folder), *self.runtime], folder)
+
+    def build_runtime(self) -> Path:
+        """Link the runtime on its own, for programs that COIL's assembler builds."""
+        return self.link(self.runtime, Path(self.runtime_folder.name))
+
+    def link(self, objects: list[str], folder: Path) -> Path:
+        linked = folder / "program.elf"
+        run_tool([*LINK, *self.layout, *objects, "-o", str(linked)])
+        return linked
 
 
 def compile_to_assembly(source: str) -> str:

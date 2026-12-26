@@ -5,8 +5,12 @@ from tempfile import TemporaryDirectory
 
 from coil.adapters.compiling_runner import CompilingRunner
 from coil.adapters.debugger import Debugger
-from coil.adapters.program_builder import END_OF_INPUT, ProgramBuilder, find_labels
-
+from coil.adapters.program_builder import (
+    END_OF_INPUT,
+    HEADER,
+    ProgramBuilder,
+    find_labels,
+)
 
 BOARD_FILES = ["start_pico.s", "clock_pico.s", "psram_pico.s", "console_pico.s"]
 
@@ -16,6 +20,8 @@ class PicoRunner(CompilingRunner):
 
     def __init__(self, heap_size: str = "7M") -> None:
         self.builder = ProgramBuilder(BOARD_FILES, "pico.ld", heap_size)
+        self.runtime = self.builder.build_runtime()
+        self.runtime_labels = find_labels(self.runtime)
         self.debugger = Debugger()
 
     def run_assembly(self, assembly: str, input_text: str = "") -> str:
@@ -23,6 +29,27 @@ class PicoRunner(CompilingRunner):
             program = self.builder.build(assembly, Path(folder))
             labels = find_labels(program)
             self.debugger.load(program)
+        return self.run_loaded_program(labels, input_text)
+
+    def assembler_input(self, assembly: str) -> str:
+        """Add what COIL's assembler needs to know about the runtime."""
+        labels = self.runtime_labels
+        names = [f".equ {name},{address}\n" for name, address in labels.items()]
+        return f"{labels['program_header']}\n{''.join(names)}{HEADER}{assembly}"
+
+    def run_machine_code(self, machine_code: str, input_text: str = "") -> str:
+        """Run a program from the output of COIL's assembler."""
+        # The processor expects the lowest byte of each word first.
+        words = [bytes.fromhex(line)[::-1] for line in machine_code.splitlines()]
+        code = b"".join(words)
+        start = self.runtime_labels["program_header"]
+        if start + len(code) > self.runtime_labels["input_buffer"]:
+            raise ValueError("The program does not fit in SRAM")
+        self.debugger.load(self.runtime)
+        self.debugger.write_bytes(start, code)
+        return self.run_loaded_program(self.runtime_labels, input_text)
+
+    def run_loaded_program(self, labels: dict[str, int], input_text: str) -> str:
         self.write_input(labels, input_text + END_OF_INPUT)
         self.debugger.run_from(labels["start_board"])
         return self.read_output(labels)

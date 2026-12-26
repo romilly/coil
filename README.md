@@ -4,7 +4,7 @@ COIL (Compiler Oriented Interpretive Language) is a small functional language wi
 
 The project is educational: a student should be able to read all of it. When readability and speed conflict, readability wins.
 
-**Status:** COIL compiles itself, on a Pico Plus 2 W as well as on a PC. The compiler writes identical assembly for its own source whether it is run by the Python interpreter, compiled and run under QEMU, or compiled and run on the board. An assembler, also written in COIL, gives the same machine code for the compiler as the GNU assembler does. Using it on the board is next. See the [project brief](plan/PROJECT_BRIEF.md) for the design and milestones.
+**Status:** COIL compiles itself, on a Pico Plus 2 W as well as on a PC. The compiler writes identical assembly for its own source whether it is run by the Python interpreter, compiled and run under QEMU, or compiled and run on the board. An assembler, also written in COIL, gives the same machine code for the compiler as the GNU assembler does. Together they let the board build and run programs, including the compiler, without the PC's assembler or linker. The runtime is still built on the PC, and a debugger passes the text from each step to the next. See the [project brief](plan/PROJECT_BRIEF.md) for the design and milestones.
 
 ## Development
 
