@@ -137,7 +137,7 @@ This sketch shows the intended style:
 ## The runtime
 
 - Values are tagged in their low bits. An integer has low bit 1, leaving 31 bits for the number. Lists, symbols and functions use the other low-bit patterns.
-- `false` is the word 0 and `nil` is the word 8. The integer 0 is stored as 1, so it still counts as true.
+- `false` is the word 0, `nil` is 8, `true` is 16 and the empty list is 24. The integer 0 is stored as 1, so it still counts as true.
 - Every heap object is a cell of two 32-bit words (8 bytes), so the collector needs no size headers. A closure is a cell holding a code address and a list of captured values.
 - Use a simple copying collector. It halves the usable heap but is easy to explain.
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
