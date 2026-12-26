@@ -16,7 +16,8 @@ start:
         mv      s0, sp                  # local names are found from here
         la      s1, heap_start          # the next free cell
         la      s3, heap_middle         # the end of the half that is in use
-        lw      t0, current_program
+        la      t0, current_program
+        lw      t0, 0(t0)
         lw      t0, FIRST_INSTRUCTION(t0)
         jr      t0
 
@@ -27,10 +28,12 @@ start:
 # print waits on the stack, where the garbage collector can find it.
         .globl print_last_value
 print_last_value:
-        lw      t0, current_program
+        la      t0, current_program
+        lw      t0, 0(t0)
         la      t1, printer_header
         beq     t0, t1, call_printer
-        lw      t0, has_written
+        la      t0, has_written
+        lw      t0, 0(t0)
         bnez    t0, stop
         addi    sp, sp, -4
         sw      a0, 0(sp)

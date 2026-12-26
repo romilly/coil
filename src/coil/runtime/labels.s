@@ -25,11 +25,11 @@ new_label_next:
         rem     a0, a2, t1
         div     a2, a2, t1
         slli    a0, a0, 1
-        addi    a0, a0, 2*'0'+1         # the tagged code of the last digit
+        addi    a0, a0, 97              # the tagged code of 0: 2 x 48 + 1
         call    prepend
         mv      a1, a0
         bnez    a2, new_label_next
-        li      a0, 2*'L'+1
+        li      a0, 153                 # the tagged code of L: 2 x 76 + 1
         call    prepend
         mv      ra, a3
         j       make_symbol

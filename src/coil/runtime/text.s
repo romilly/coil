@@ -41,7 +41,8 @@ read_character:
         bnez    a0, stop_with_error
         addi    sp, sp, -4
         sw      ra, 0(sp)
-        lw      t0, input_ended
+        la      t0, input_ended
+        lw      t0, 0(t0)
         bnez    t0, read_nothing
         call    receive_character
         li      t0, END_OF_INPUT
