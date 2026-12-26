@@ -13,6 +13,7 @@ RUNTIME = SOURCE_FOLDER / "runtime"
 RUNTIME_FILES = [
     "start.s",
     "errors.s",
+    "globals.s",
     "arithmetic.s",
     "print_value.s",
     "console_qemu.s",

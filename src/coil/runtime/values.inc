@@ -5,3 +5,6 @@
         .equ    NIL, 8
         .equ    TRUE, 16
         .equ    EMPTY_LIST, 24
+
+# This marks a global name that has no value yet.
+        .equ    UNDEFINED, 32

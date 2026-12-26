@@ -60,6 +60,8 @@ PROGRAMS: dict[str, str] = {
     "(+ 1,2)": "3",
     # Names
     "(def x 5) (+ x 1)": "6",
+    "(def x 1) (def x 2) x": "2",
+    "x (def x 5)": "error",
     "(let [x 1 y (+ x 1)] (+ x y))": "3",
     "(let [x 1] (def z 7) (+ x z))": "8",
     "(let [x 1])": "nil",
@@ -291,4 +293,7 @@ COMPILED_SO_FAR = [
     "(cond false 1)",
     "(if true)",
     "(cond false)",
+    "(def x 5) (+ x 1)",
+    "(def x 1) (def x 2) x",
+    "x (def x 5)",
 ]
