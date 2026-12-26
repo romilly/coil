@@ -25,6 +25,8 @@ ONE_PORT = ["-c", "gdb_port disabled; telnet_port disabled; tcl_port 6666"]
 ADDRESS = ("localhost", 6666)
 # Openocd puts this character at the end of every command and every reply.
 END_OF_MESSAGE = b"\x1a"
+# Openocd refuses to read more bytes than this at once.
+LARGEST_READ = 65536
 
 
 class Debugger:
@@ -65,9 +67,10 @@ class Debugger:
         return text[1:]
 
     def read_bytes(self, address: int, count: int) -> bytes:
-        if count == 0:
-            return b""
-        numbers = self.command(f"read_memory {address} 8 {count}").split()
+        numbers: list[str] = []
+        for start in range(0, count, LARGEST_READ):
+            size = min(LARGEST_READ, count - start)
+            numbers += self.command(f"read_memory {address + start} 8 {size}").split()
         return bytes(int(number, 16) for number in numbers)
 
     def read_word(self, address: int) -> int:

@@ -6,6 +6,7 @@ import pytest
 from hamcrest import assert_that, equal_to
 
 from coil.adapters.pico_runner import PicoRunner
+from coil.adapters.program_builder import COMPILER, compile_to_assembly
 from tests.shared_programs import RUNS
 
 PROBES = list(Path("/dev/serial/by-id").glob("*Debugprobe*"))
@@ -40,3 +41,11 @@ def test_heap_holds_more_than_sram_could(runner: PicoRunner) -> None:
         (total (build 40000 '()) 0)
     """
     assert_that(runner.run(program), equal_to("800020000"))
+
+
+def test_compiler_on_the_pico_agrees_with_the_interpreter(runner: PicoRunner) -> None:
+    source = COMPILER.read_text()
+    assembly_a = compile_to_assembly(source)
+    assembly_b = runner.run_assembly(assembly_a, source)
+    # Comparing lines makes a difference easier to find in the test's report.
+    assert assembly_b.splitlines() == assembly_a.splitlines()

@@ -2,7 +2,9 @@
 # the input in one buffer before the program starts, and reads the output from
 # another when the program has halted.
 
-        .equ    BUFFER_SIZE, 16384
+        # The compiler's source must fit in the first, and its output in the second.
+        .equ    INPUT_SIZE, 32 * 1024
+        .equ    OUTPUT_SIZE, 256 * 1024
 
         .data
         .balign 4
@@ -18,10 +20,10 @@ output_next:                            # where to write the next character
         .globl  input_buffer_end
         .globl  output_buffer
 input_buffer:
-        .space  BUFFER_SIZE
+        .space  INPUT_SIZE
 input_buffer_end:
 output_buffer:
-        .space  BUFFER_SIZE
+        .space  OUTPUT_SIZE
 output_buffer_end:
 
         .text
