@@ -70,6 +70,7 @@ Rules:
 - `=` compares lists by structure, as in Clojure.
 - Arguments are evaluated from left to right. Without this rule, `new-label` could make assembly A and B differ.
 - Integers are 31-bit signed values and wrap on overflow. The Python interpreter must wrap too, because it is the specification.
+- An integer in the source that does not fit in 31 bits is an error. Silently wrapping a number that someone typed would be confusing.
 - An error prints a fixed error line and halts, so that a test can expect it as output.
 
 Left out: vectors, maps, keywords, lazy sequences, macros, Java interop, floating point.
