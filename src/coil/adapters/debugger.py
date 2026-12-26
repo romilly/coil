@@ -5,15 +5,20 @@ import subprocess
 import time
 from pathlib import Path
 
+from coil.adapters.program_builder import run_tool
+
 # The version that Raspberry Pi publishes. Others do not support its RISC-V cores.
 OPENOCD_FOLDER = Path.home() / "tools" / "openocd"
 SELECT_RISCV = Path(__file__).parent / "select_riscv.cfg"
 
 OPENOCD = [str(OPENOCD_FOLDER / "openocd"), "-s", str(OPENOCD_FOLDER / "scripts")]
 # Name the probe's USB identity, or openocd wastes time asking the Pico itself.
-FIND_PROBE = "cmsis_dap_vid_pid 0x2e8a 0x000c; adapter speed 5000"
+FIND_PROBE = "cmsis-dap vid_pid 0x2e8a 0x000c; adapter speed 5000"
 PROBE = ["-f", "interface/cmsis-dap.cfg", "-c", FIND_PROBE]
 CHIP = ["-f", "target/rp2350.cfg"]
+# This stops the Arm cores in the boot ROM, before they start what is in the flash.
+RESET_CHIP = ["-f", "target/rp2350-rescue.cfg"]
+ARM_CORE = ["-c", "set USE_CORE { cm0 }"]
 RISCV_CORE = ["-c", "set USE_CORE { rv0 }"]
 ONE_PORT = ["-c", "gdb_port disabled; telnet_port disabled; tcl_port 6666"]
 
@@ -26,10 +31,9 @@ class Debugger:
     """Keeps openocd running until it is closed, because starting it is slow."""
 
     def __init__(self) -> None:
-        # This fails if RISC-V is already selected, which does no harm. If it
-        # fails for another reason, so will the next command.
-        select = [*OPENOCD, *PROBE, *CHIP, "-f", str(SELECT_RISCV)]
-        subprocess.run(select, capture_output=True, timeout=20)
+        # Start from the same state every time, whatever was running before.
+        run_tool([*OPENOCD, *PROBE, *RESET_CHIP, "-c", "shutdown"])
+        run_tool([*OPENOCD, *PROBE, *ARM_CORE, *CHIP, "-f", str(SELECT_RISCV)])
         serve = [*OPENOCD, *PROBE, *ONE_PORT, *RISCV_CORE, *CHIP, "-c", "init"]
         self.process = subprocess.Popen(serve, stderr=subprocess.DEVNULL)
         self.connection = self.connect()
