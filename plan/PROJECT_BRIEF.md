@@ -180,8 +180,9 @@ This sketch shows the intended style:
 - Compressed instructions are not used.
 - `.data` and `.balign 4` need no action, because everything is a whole number of words, and the data follows the code.
 - A branch that is out of range is an error. If a program ever needs one, change the compiler to write a branch around a jump.
+- Measured on 26 December 2026: assembling the whole compiler fits in a heap of 2 MB, counting both halves, and a stack of 128 KB.
 - The GNU assembler and linker must give the same machine code, with compression and relaxation turned off.
-- Each program will begin with a header of three words: the addresses of its first instruction, and of the start and end of its global names. A runtime that was built on its own can then find them.
+- Each program is to begin with a header of three words: the addresses of its first instruction, and of the start and end of its global names. A runtime that was built on its own can then find them.
 
 ## Main risks
 
