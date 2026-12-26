@@ -347,8 +347,26 @@
                        (symbol-to-characters '*2+1))]
     (list (list 'li 'a0 (characters-to-symbol tagged)))))
 
+(declare compile-constant)
+
+(defn compile-items [items]
+  (if (empty? items)
+    '()
+    (concat (compile-constant (first items))
+            push
+            (compile-items (rest items)))))
+
+; Quoted lists and symbols are built each time they are evaluated.
+(defn compile-list [items]
+  (concat (compile-items items)
+          (list (list 'li 'a0 (length items))
+                '(call make_list))))
+
+(defn compile-symbol [name]
+  (concat (compile-list (symbol-to-characters name))
+          '((call make_symbol))))
+
 ; The numbers are the words that represent these values: see values.inc.
-; So far, quoted symbols and lists with items cannot be compiled.
 (defn compile-constant [value]
   (cond
     (integer? value) (compile-integer value)
@@ -356,7 +374,8 @@
     (= value nil) '((li a0 8))
     (= value true) '((li a0 16))
     (= value '()) '((li a0 24))
-    true mistake))
+    (symbol? value) (compile-symbol value)
+    true (compile-list value)))
 
 (defn compile-quote [arguments]
   (if (= (length arguments) 1)
@@ -603,7 +622,18 @@
     (quot quotient_value)
     (rem remainder_value)
     (< is_less_value)
-    (= equal_value)))
+    (= equal_value)
+    (cons cons_value)
+    (first first_value)
+    (rest rest_value)
+    (list make_list_value)
+    (concat concat_value)
+    (empty? is_empty_value)
+    (seq? is_list_value)
+    (symbol? is_symbol_value)
+    (integer? is_integer_value)
+    (symbol-to-characters symbol_to_characters_value)
+    (characters-to-symbol characters_to_symbol_value)))
 
 ; 32 marks a name that has no value yet.
 (defn starting-value [name]

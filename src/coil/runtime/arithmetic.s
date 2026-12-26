@@ -100,17 +100,3 @@ is_less_next:
 is_less_in_order:
         mv      a2, t0
         j       is_less_next
-
-# equal: the values may be of any kind. Two values are equal if their words
-# are the same. Lists with items will need more than this.
-        primitive equal
-        beqz    a0, stop_with_error
-        li      a1, TRUE                # the result, unless a value differs
-        pop_value a2                    # the last value
-equal_next:
-        addi    a0, a0, -1
-        beqz    a0, return_a1
-        pop_value t0
-        beq     t0, a2, equal_next
-        li      a1, FALSE
-        j       equal_next
