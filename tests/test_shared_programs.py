@@ -197,3 +197,15 @@ def test_malformed_integer_is_an_error(source: str, expected: str) -> None:
 
 def test_quoted_symbol_is_not_evaluated() -> None:
     assert_that(Interpreter().run("(quote a)"), equal_to("a"))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("'a", "a"),
+        ("(= 'a 'a)", "true"),
+        ("(= 'a 'b)", "false"),
+    ],
+)
+def test_apostrophe_is_short_for_quote(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

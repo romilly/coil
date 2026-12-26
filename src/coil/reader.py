@@ -32,8 +32,8 @@ def read_program(source: str) -> list[Expression]:
 
 def split_into_tokens(source: str) -> list[str]:
     source = COMMENT.sub("", source).replace(",", " ")
-    for bracket in "()[]":
-        source = source.replace(bracket, f" {bracket} ")
+    for mark in "()[]'":
+        source = source.replace(mark, f" {mark} ")
     return source.split()
 
 
@@ -42,6 +42,8 @@ def read_expression(tokens: list[str]) -> Expression:
     token = tokens.pop(0)
     if token in CLOSING_BRACKETS:
         return read_list(tokens, CLOSING_BRACKETS[token])
+    if token == "'":
+        return [Symbol("quote"), read_expression(tokens)]
     return read_atom(token)
 
 
