@@ -58,33 +58,40 @@ make_list_done:
         mv      a0, a1
         jr      a3
 
-# concat: go through the lists from last to first. Copy each one, so that its
-# last cell leads to the result so far.
+# concat: the result starts as the last list. For each list before it, put
+# the items on the stack, then add them to the result from last to first.
+# While cells are being made, the items are safe on the stack, and prepend
+# takes care of the result.
         primitive concat
         mv      a3, ra
         mv      a2, a0                  # how many lists are left
         li      a1, EMPTY_LIST          # the result so far
-concat_next:
+        beqz    a2, concat_done
+        pop_list a1
+        addi    a2, a2, -1
+concat_next_list:
         beqz    a2, concat_done
         addi    a2, a2, -1
-        pop_list a4                     # the list to copy
-        li      t1, EMPTY_LIST
-        beq     a4, t1, concat_next
-        lw      a0, FIRST(a4)
+        pop_list a0                     # the list to add
+        li      a4, 0                   # how many items are on the stack
+concat_push_next:
+        li      t0, EMPTY_LIST
+        beq     a0, t0, concat_add_next
+        la      t0, stack_limit         # a long list might fill the stack
+        bltu    sp, t0, stop_with_error
+        lw      t0, FIRST(a0)
+        addi    sp, sp, -4
+        sw      t0, 0(sp)
+        addi    a4, a4, 1
+        lw      a0, REST(a0)
+        j       concat_push_next
+concat_add_next:
+        beqz    a4, concat_next_list
+        addi    a4, a4, -1
+        pop_value a0
         call    prepend
-        mv      a5, a0                  # the start of the copy
-        mv      a6, a0                  # the last cell of the copy
-concat_copy_next:
-        lw      a4, REST(a4)
-        beq     a4, t1, concat_copied
-        lw      a0, FIRST(a4)
-        call    prepend
-        sw      a0, REST(a6)            # attach it to the cell before
-        mv      a6, a0
-        j       concat_copy_next
-concat_copied:
-        mv      a1, a5
-        j       concat_next
+        mv      a1, a0
+        j       concat_add_next
 concat_done:
         mv      a0, a1
         jr      a3
