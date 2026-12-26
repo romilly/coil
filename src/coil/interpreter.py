@@ -18,6 +18,14 @@ class Interpreter:
 
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
+        try:
+            return self.run_unguarded(source)
+        except Exception:
+            # Every faulty program prints the same line, as compiled code does.
+            return "error"
+
+    def run_unguarded(self, source: str) -> str:
+        """Like run, but a faulty program raises an exception that explains why."""
         values = [self.evaluate(expression, {}) for expression in read_program(source)]
         return to_text(values[-1]) if values else ""
 

@@ -3,6 +3,7 @@
 Every implementation of COIL must pass these tests.
 """
 
+import pytest
 from hamcrest import assert_that, equal_to
 
 from coil.interpreter import Interpreter
@@ -106,3 +107,22 @@ def test_cond_uses_the_first_true_test() -> None:
 
 def test_empty_program_prints_nothing() -> None:
     assert_that(Interpreter().run(""), equal_to(""))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "missing",
+        "(1 2)",
+        "((fn [x] x))",
+        "(+ 1)",
+        "(quot 1 0)",
+        "(rem 1 0)",
+        "(cond false 1)",
+        "(+ 1 2",
+        ")",
+        "missing 1",
+    ],
+)
+def test_faulty_program_prints_error(source: str) -> None:
+    assert_that(Interpreter().run(source), equal_to("error"))
