@@ -1,7 +1,10 @@
+from _thread import interrupt_main
+from threading import Timer
+
 import pytest
 from hamcrest import assert_that, equal_to
 
-from tests.repl_session import screen_after
+from tests.repl_session import CONTROL_C, screen_after
 
 
 def test_value_is_printed() -> None:
@@ -95,3 +98,29 @@ def test_repl_carries_on_after_a_mistake() -> None:
 
 def test_nothing_after_a_mistake_is_evaluated() -> None:
     assert_that(screen_after("1 (first 5) 2")[1:], equal_to(["1", "error: 5 is not a list"]))
+
+
+def test_written_text_comes_before_the_value() -> None:
+    screen = screen_after("(write-character 72) (write-character 105)", "7")
+    assert_that(screen[1:], equal_to(["H", "nil", "i", "nil", "coil> 7", "7"]))
+
+
+def test_new_line_at_the_end_of_written_text_is_not_doubled() -> None:
+    screen = screen_after("(do (write-character 65) (write-character 10) 5)")
+    assert_that(screen[1:], equal_to(["A", "5"]))
+
+
+def test_text_written_before_a_mistake_is_shown() -> None:
+    screen = screen_after("(do (write-character 65) (first 5))")
+    assert_that(screen[1:], equal_to(["A", "error: 5 is not a list"]))
+
+
+def test_control_c_abandons_what_was_typed() -> None:
+    screen = screen_after("(+ 1", CONTROL_C, "5")
+    assert_that(screen, equal_to(["coil> (+ 1", "  ... ^C", "", "coil> 5", "5"]))
+
+
+def test_control_c_stops_a_program_that_never_ends() -> None:
+    Timer(0.2, interrupt_main).start()
+    screen = screen_after("(defn loop [] (loop))", "(loop)", "5")
+    assert_that(screen[3:], equal_to(["", "stopped", "coil> 5", "5"]))

@@ -2,6 +2,8 @@
 
 from coil.repl import repl
 
+CONTROL_C = "^C"
+
 
 class Session:
     """Types some lines, and keeps everything that would be on the screen."""
@@ -15,6 +17,8 @@ class Session:
         if line is None:
             raise EOFError
         self.screen.append(prompt + line)
+        if line == CONTROL_C:
+            raise KeyboardInterrupt
         return line
 
     def write_line(self, line: str) -> None:

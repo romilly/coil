@@ -4,8 +4,8 @@ from collections.abc import Callable
 
 from coil.interpreter import Interpreter
 from coil.mistakes import Mistake
-from coil.reader import is_unfinished, read_program
-from coil.values import to_text
+from coil.reader import Expression, is_unfinished, read_program
+from coil.values import Value, to_text
 
 PROMPT = "coil> "
 # This is the same width, so that the lines of a function stay lined up.
@@ -22,18 +22,43 @@ def repl(
     write_line(WELCOME)
     while True:
         try:
-            source = read_entry(read_line)
+            respond(interpreter, read_entry(read_line), write_line)
         except EOFError:
             # Leave the terminal's own prompt at the start of a line.
             write_line("")
             return
-        try:
-            for expression in read_program(source):
-                write_line(to_text(interpreter.evaluate(expression, {})))
-        except Mistake as mistake:
-            write_line(f"error: {mistake}")
-        except RecursionError:
-            write_line("error: too many calls inside one another")
+        except KeyboardInterrupt:
+            write_line("")
+
+
+def respond(
+    interpreter: Interpreter, source: str, write_line: Callable[[str], None]
+) -> None:
+    """Print the value of each expression, or explain what is wrong with one."""
+    try:
+        for expression in read_program(source):
+            write_line(to_text(evaluate(interpreter, expression, write_line)))
+    except Mistake as mistake:
+        write_line(f"error: {mistake}")
+    except RecursionError:
+        write_line("error: too many calls inside one another")
+    except KeyboardInterrupt:
+        # The terminal has just shown ^C, so begin a new line.
+        write_line("")
+        write_line("stopped")
+
+
+def evaluate(
+    interpreter: Interpreter, expression: Expression, write_line: Callable[[str], None]
+) -> Value:
+    """Find the value of an expression, and print any text that it writes."""
+    interpreter.console.start("")
+    try:
+        return interpreter.evaluate(expression, {})
+    finally:
+        written = interpreter.console.written_text()
+        if written:
+            write_line(written.removesuffix("\n"))
 
 
 def read_entry(read_line: Callable[[str], str]) -> str:
