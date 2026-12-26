@@ -65,6 +65,8 @@ class Interpreter(ProgramRunner):
                 case [Symbol("cond"), test, result, *others]:
                     otherwise = (Symbol("cond"), *others)
                     expression = (Symbol("if"), test, result, otherwise)
+                case [Symbol("do"), *body]:
+                    expression = self.start_body(body, local_names)
                 case [Symbol("let"), [*bindings], *body]:
                     local_names = self.bind(bindings, local_names)
                     expression = self.start_body(body, local_names)

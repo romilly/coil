@@ -149,6 +149,10 @@ PROGRAMS: dict[str, str] = {
     "(new-label)": "L1",
     "(list (new-label) (new-label))": "(L1 L2)",
     "(symbol? (new-label))": "true",
+    # Several expressions in a row
+    "(do)": "nil",
+    "(do 1 2)": "2",
+    "(do (write-character 65) (write-character 66))": "AB",
     # Mistakes
     "missing": "error",
     "missing 1": "error",
