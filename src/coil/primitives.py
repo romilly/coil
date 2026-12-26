@@ -56,6 +56,10 @@ def first(items: Items) -> Value:
     return items[0]
 
 
+def rest(items: Items) -> Items:
+    return items[1:]
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -78,4 +82,5 @@ PRIMITIVES: Names = {
     "=": Primitive(equal),
     "cons": Primitive(cons),
     "first": Primitive(first),
+    "rest": Primitive(rest),
 }

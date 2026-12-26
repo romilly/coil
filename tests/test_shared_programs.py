@@ -241,3 +241,15 @@ def test_cons_adds_to_the_front_of_a_list(source: str, expected: str) -> None:
 
 def test_first_item_of_a_list() -> None:
     assert_that(Interpreter().run("(first '(1 2))"), equal_to("1"))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(rest '(1 2 3))", "(2 3)"),
+        ("(rest '(1))", "()"),
+        ("(rest '())", "()"),
+    ],
+)
+def test_rest_of_a_list(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
