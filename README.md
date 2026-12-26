@@ -4,7 +4,7 @@ COIL (Compiler Oriented Interpretive Language) is a small functional language wi
 
 The project is educational: a student should be able to read all of it. When readability and speed conflict, readability wins.
 
-**Status:** COIL compiles itself, on a Pico Plus 2 W as well as on a PC. The compiler writes identical assembly for its own source whether it is run by the Python interpreter, compiled and run under QEMU, or compiled and run on the board. An assembler, also written in COIL, gives the same machine code for the compiler as the GNU assembler does. Together they let the board build and run programs, including the compiler, without the PC's assembler or linker. The runtime is still built on the PC, and a debugger passes the text from each step to the next. See the [project brief](plan/PROJECT_BRIEF.md) for the design and milestones.
+**Status:** COIL compiles itself, on a Pico Plus 2 W as well as on a PC. The compiler writes identical assembly for its own source whether it is run by the Python interpreter, compiled and run under QEMU, or compiled and run on the board. An assembler, also written in COIL, gives the same machine code as the GNU assembler does. Together they let the board build and run programs, including the compiler and COIL's own runtime, which then makes an identical copy of itself. The PC still builds the first copy of each part, and a debugger passes the text from each step to the next. See the [project brief](plan/PROJECT_BRIEF.md) for the design and milestones.
 
 ## Development
 
@@ -41,7 +41,7 @@ You need:
    | GND (pin 3) | GND | black |
    | GP3 (pin 5) | SWDIO | yellow |
 
-3. Download `openocd` for your computer from the [pico-sdk-tools releases](https://github.com/raspberrypi/pico-sdk-tools/releases/latest), and unpack it into `~/tools/openocd`. The version in Ubuntu does not support the board's RISC-V cores.
+3. Download `openocd` for your computer from the [pico-sdk-tools releases](https://github.com/raspberrypi/pico-sdk-tools/releases/latest), and unpack it into `~/tools/openocd`. The version in Ubuntu does not support the board's RISC-V cores. It also needs a library: `sudo apt install libhidapi-hidraw0`.
 4. On Linux, allow yourself to use the probe without `sudo`. You must be in the `plugdev` group.
 
    ```bash

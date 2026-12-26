@@ -20,7 +20,7 @@ The project is educational. A student should be able to read all of it: compiler
 
 - The main board is the Pimoroni Pico Plus 2 W (8 MB PSRAM, 16 MB flash). It has no header pins fitted.
   Code and the console buffers are in SRAM. The stack and the heap are in PSRAM.
-  A plain Pico 2 has no PSRAM, so it would need its own linker script and a smaller stack and heap.
+  A plain Pico 2 has no PSRAM, so it would need its own version of `layout_pico.s`, with a smaller stack and heap.
   Self-compilation on a plain Pico 2 is a stretch goal.
 
 - Clojure-style syntax, limited to a small subset.
@@ -174,7 +174,8 @@ This sketch shows the intended style:
 ### The assembler
 
 - `assembler.clj` is a separate COIL program. It reads the assembly that the compiler writes. It also handles everything in the runtime's files. It writes the machine code as text: one line of 8 hexadecimal digits for each 32-bit word.
-- The first line of its input is the address where the program will go. Then come the runtime's names and addresses, as lines such as `.equ stop,536870912`.
+- The first line of its input is the address where the program will go. Then come the runtime's names and addresses, as lines such as `.equ stop,0x20000004`.
+- A line such as `.global stop` shares a name with programs that are assembled later. After the machine code, the assembler writes an `.equ` line for each shared name, ready to go in front of the next program.
 - The first pass gives every label an address, and turns each line into something smaller than its text. The second pass writes the code. The size of each instruction depends only on its own line, and on constants that are defined before it.
 - A table lists each instruction with its format and code numbers, as the RISC-V manual does. To add an instruction in a format that is already there, add a line to the table.
 - A COIL integer has 31 bits, so each 32-bit word is made as two halves of 16 bits.
@@ -196,7 +197,12 @@ The assembler and the runtime were made to meet in the middle, so that both stay
 - Patterns of bits are written as hexadecimal numbers, with a comment that explains each field.
 - Routines that check the arguments of primitives return to the address in `t6` or `t4`, so that a primitive does not have to save its own return address.
 - The GNU assembler gives the same machine code for the whole runtime, for each board.
-- Normal builds on the PC still use the GNU assembler, because it is faster. Still to do: assemble the runtime on the Pico.
+- The runtime marks the names that programs and the debugger use with `.global`. All its other names are private.
+- The printer is compiled first, then joined to the end of the runtime, and the two are assembled together. The printer's labels, such as `L1`, are private too, so a program can use the same ones. The label `program_header`, at the very end, is where the program goes.
+- On the Pico, the addresses of the stack, the heap and the buffers are constants in `layout_pico.s`. So the runtime needs no linker. QEMU still uses a linker script for its stack and heap, because the tests change the size of its heap.
+- COIL's assembler cannot build for QEMU's own addresses, because 0x80000000 does not fit in a COIL integer. So a runtime that COIL assembled runs only on the Pico.
+- The Pico assembles its own runtime in less than 4 seconds. Running on that runtime, the compiler and the assembler then make an identical copy of it.
+- Normal builds on the PC still use the GNU assembler, because it is faster.
 - A first copy of the compiler and the assembler, already built, will always be needed to start from. The debugger is still needed to load programs.
 
 ### Later ideas
@@ -239,12 +245,13 @@ The output is whatever the program writes. A program that writes nothing prints 
 
 ## Environment
 
-- Development machine: `trend` (Linux Mint, Intel, 64 GB RAM).
+- Development machine: `polwarth` (Linux Mint, Intel, 128 GB RAM). Work moved there from `trend` on 26 December 2026.
 - Repository location: `~/git/active/<name>`.
 - Python virtual environment: `venv`, not `.venv`.
 - Licence: MIT.
-- Needed on `trend`: QEMU with 32-bit RISC-V support (`qemu-system-riscv32`) and a RISC-V assembler and linker that can target RV32. Both are available from apt, as `qemu-system-misc` and `binutils-riscv64-unknown-elf`. They are first needed at milestone 2.
-- Clojure is already installed on `trend`.
+- Needed on `polwarth`: QEMU with 32-bit RISC-V support (`qemu-system-riscv32`) and a RISC-V assembler and linker that can target RV32. Both are available from apt, as `qemu-system-misc` and `binutils-riscv64-unknown-elf`. They are first needed at milestone 2.
+- Clojure is already installed on `polwarth`.
+- `openocd` is in `~/tools/openocd`. If it is copied from another PC, it also needs the package `libhidapi-hidraw0`.
 
 ## Instructions for Claude Code
 
