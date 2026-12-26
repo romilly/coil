@@ -70,3 +70,7 @@ def test_zero_is_not_equal_to_false() -> None:
 
 def test_deep_recursion_is_allowed() -> None:
     assert_that(Interpreter().run("(defn sum [n] (if (= n 0) 0 (+ n (sum (+ n -1))))) (sum 1000)"), equal_to("500500"))
+
+
+def test_function_prints_without_its_details() -> None:
+    assert_that(Interpreter().run("(fn [x] x)"), equal_to("<function>"))

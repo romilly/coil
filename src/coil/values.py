@@ -35,4 +35,6 @@ def to_text(value: Value) -> str:
         return "true"
     if value is False:
         return "false"
+    if isinstance(value, Function | Primitive):
+        return "<function>"
     return str(value)
