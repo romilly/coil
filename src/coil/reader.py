@@ -40,6 +40,8 @@ def read_list(tokens: list[str]) -> Expression:
 
 
 def read_atom(token: str) -> Expression:
+    if token == "false":
+        return False
     try:
         return int(token)
     except ValueError:

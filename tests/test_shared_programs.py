@@ -26,3 +26,7 @@ def test_program_prints_only_its_last_value() -> None:
 
 def test_defined_name_can_be_used_later() -> None:
     assert_that(Interpreter().run("(def x 5) (+ x 1)"), equal_to("6"))
+
+
+def test_if_chooses_the_second_branch_when_false() -> None:
+    assert_that(Interpreter().run("(if false 1 2)"), equal_to("2"))

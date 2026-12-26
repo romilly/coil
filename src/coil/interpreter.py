@@ -28,6 +28,8 @@ class Interpreter:
                 return self.global_values[name]
             case [Symbol("def"), Symbol(name), value]:
                 return self.define(name, value)
+            case [Symbol("if"), test, when_true, when_false]:
+                return self.choose(test, when_true, when_false)
             case [Symbol(name), left, right]:
                 return PRIMITIVES[name](self.evaluate(left), self.evaluate(right))
             case _:
@@ -36,6 +38,12 @@ class Interpreter:
     def define(self, name: str, expression: Expression) -> int:
         self.global_values[name] = self.evaluate(expression)
         return self.global_values[name]
+
+    def choose(
+        self, test: Expression, when_true: Expression, when_false: Expression
+    ) -> int:
+        chosen = when_true if self.evaluate(test) else when_false
+        return self.evaluate(chosen)
 
 
 def add(left: int, right: int) -> int:
