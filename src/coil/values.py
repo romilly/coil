@@ -26,11 +26,13 @@ class Function:
         return self.names_around_it | own_names
 
 
-type Value = int | bool | Symbol | Primitive | Function | tuple[Value, ...]
+type Value = int | bool | None | Symbol | Primitive | Function | tuple[Value, ...]
 type Names = dict[str, Value]
 
 
 def to_text(value: Value) -> str:
+    if value is None:
+        return "nil"
     if value is True:
         return "true"
     if value is False:

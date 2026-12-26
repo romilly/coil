@@ -33,7 +33,7 @@ class Interpreter:
         # A tail call goes round this loop, so it does not use up Python's stack.
         while True:
             match expression:
-                case int() | []:
+                case int() | None | []:
                     return expression
                 case Symbol(name):
                     return self.look_up(name, local_names)

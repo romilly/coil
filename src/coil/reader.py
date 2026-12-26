@@ -8,6 +8,8 @@ from coil.integers import check_range
 # Square brackets make an ordinary list. They only help the human reader.
 CLOSING_BRACKETS = {"(": ")", "[": "]"}
 
+CONSTANTS = {"true": True, "false": False, "nil": None}
+
 COMMENT = re.compile(r";.*")
 STARTS_LIKE_INTEGER = re.compile(r"[+-]?[0-9]")
 # In Clojure a leading zero means octal, which COIL leaves out.
@@ -19,7 +21,7 @@ class Symbol:
     name: str
 
 
-type Expression = int | bool | Symbol | tuple[Expression, ...]
+type Expression = int | bool | None | Symbol | tuple[Expression, ...]
 
 
 def read_program(source: str) -> list[Expression]:
@@ -56,10 +58,8 @@ def read_list(tokens: list[str], closing_bracket: str) -> Expression:
 
 
 def read_atom(token: str) -> Expression:
-    if token == "true":
-        return True
-    if token == "false":
-        return False
+    if token in CONSTANTS:
+        return CONSTANTS[token]
     if STARTS_LIKE_INTEGER.match(token):
         return read_integer(token)
     return Symbol(token)
