@@ -253,3 +253,14 @@ def test_first_item_of_a_list() -> None:
 )
 def test_rest_of_a_list(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(list)", "()"),
+        ("(list 1 (+ 1 1) 'a)", "(1 2 a)"),
+    ],
+)
+def test_list_collects_its_arguments(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

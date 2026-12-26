@@ -60,6 +60,10 @@ def rest(items: Items) -> Items:
     return items[1:]
 
 
+def make_list(*items: Value) -> Items:
+    return items
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -83,4 +87,5 @@ PRIMITIVES: Names = {
     "cons": Primitive(cons),
     "first": Primitive(first),
     "rest": Primitive(rest),
+    "list": Primitive(make_list),
 }
