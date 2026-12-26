@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+# Square brackets make an ordinary list. They only help the human reader.
+CLOSING_BRACKETS = {"(": ")", "[": "]"}
+
 
 @dataclass(frozen=True)
 class Symbol:
@@ -20,20 +23,22 @@ def read_program(source: str) -> list[Expression]:
 
 
 def split_into_tokens(source: str) -> list[str]:
-    return source.replace("(", " ( ").replace(")", " ) ").split()
+    for bracket in "()[]":
+        source = source.replace(bracket, f" {bracket} ")
+    return source.split()
 
 
 def read_expression(tokens: list[str]) -> Expression:
     """Read one expression, removing its tokens from the front of the list."""
     token = tokens.pop(0)
-    if token == "(":
-        return read_list(tokens)
+    if token in CLOSING_BRACKETS:
+        return read_list(tokens, CLOSING_BRACKETS[token])
     return read_atom(token)
 
 
-def read_list(tokens: list[str]) -> Expression:
+def read_list(tokens: list[str], closing_bracket: str) -> Expression:
     items: list[Expression] = []
-    while tokens[0] != ")":
+    while tokens[0] != closing_bracket:
         items.append(read_expression(tokens))
     tokens.pop(0)
     return items

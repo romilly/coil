@@ -17,54 +17,84 @@ class Primitive:
     operation: Callable[..., "Value"]
 
 
-type Value = int | bool | Primitive
+@dataclass(frozen=True)
+class Function:
+    """A function written in COIL."""
+
+    parameters: list[str]
+    body: Expression
+
+
+type Value = int | bool | Primitive | Function
+type Names = dict[str, Value]
 
 
 class Interpreter:
     """Remembers global names from one run to the next, which suits a notebook."""
 
     def __init__(self) -> None:
-        self.global_values: dict[str, Value] = {"+": Primitive(add)}
+        self.global_names: Names = {"+": Primitive(add)}
 
     def run(self, source: str) -> str:
         """Return the printed value of the program's last expression."""
-        values = [self.evaluate(expression) for expression in read_program(source)]
+        values = [self.evaluate(expression, {}) for expression in read_program(source)]
         return to_text(values[-1])
 
-    def evaluate(self, expression: Expression) -> Value:
+    def evaluate(self, expression: Expression, local_names: Names) -> Value:
         match expression:
             case int():
                 return expression
             case Symbol(name):
-                return self.global_values[name]
+                return self.look_up(name, local_names)
             case [Symbol("def"), Symbol(name), value]:
-                return self.define(name, value)
+                return self.define(name, value, local_names)
+            case [Symbol("fn"), [*parameters], body]:
+                return Function([name_of(parameter) for parameter in parameters], body)
             case [Symbol("if"), test, when_true, when_false]:
-                return self.choose(test, when_true, when_false)
+                chosen = self.choose(test, when_true, when_false, local_names)
+                return self.evaluate(chosen, local_names)
             case [function, *arguments]:
-                return self.call(function, arguments)
+                callee = self.evaluate(function, local_names)
+                values = [self.evaluate(argument, local_names) for argument in arguments]
+                return self.call(callee, values)
             case _:
                 raise ValueError(f"Cannot evaluate {expression}")
 
-    def define(self, name: str, expression: Expression) -> Value:
-        self.global_values[name] = self.evaluate(expression)
-        return self.global_values[name]
+    def look_up(self, name: str, local_names: Names) -> Value:
+        if name in local_names:
+            return local_names[name]
+        return self.global_names[name]
+
+    def define(self, name: str, expression: Expression, local_names: Names) -> Value:
+        self.global_names[name] = self.evaluate(expression, local_names)
+        return self.global_names[name]
 
     def choose(
-        self, test: Expression, when_true: Expression, when_false: Expression
-    ) -> Value:
+        self,
+        test: Expression,
+        when_true: Expression,
+        when_false: Expression,
+        local_names: Names,
+    ) -> Expression:
         # Only false counts as false. Python would also treat 0 as false.
-        chosen = when_false if self.evaluate(test) is False else when_true
-        return self.evaluate(chosen)
+        if self.evaluate(test, local_names) is False:
+            return when_false
+        return when_true
 
-    def call(self, function: Expression, arguments: list[Expression]) -> Value:
-        callee = self.evaluate(function)
-        values = [self.evaluate(argument) for argument in arguments]
+    def call(self, callee: Value, arguments: list[Value]) -> Value:
         match callee:
             case Primitive(operation):
-                return operation(*values)
+                return operation(*arguments)
+            case Function(parameters, body):
+                return self.evaluate(body, dict(zip(parameters, arguments, strict=True)))
             case _:
                 raise ValueError(f"Not a function: {callee}")
+
+
+def name_of(parameter: Expression) -> str:
+    if isinstance(parameter, Symbol):
+        return parameter.name
+    raise ValueError(f"Not a name: {parameter}")
 
 
 def to_text(value: Value) -> str:

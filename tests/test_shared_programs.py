@@ -42,3 +42,7 @@ def test_true_prints_as_true() -> None:
 
 def test_false_prints_as_false() -> None:
     assert_that(Interpreter().run("false"), equal_to("false"))
+
+
+def test_function_uses_its_argument() -> None:
+    assert_that(Interpreter().run("((fn [x] (+ x 1)) 5)"), equal_to("6"))
