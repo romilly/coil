@@ -309,6 +309,40 @@
     (compile-constant nil)
     (compile-each expressions)))
 
+; Clearing bit 3 turns nil into false, which is zero.
+(defn compile-branches [test when-true when-false]
+  (let [else-label (new-label)
+        end-label  (new-label)]
+    (concat
+      (compile-expression test)
+      (list '(andi t0 a0 -9)
+            (list 'beqz 't0 else-label))
+      (compile-expression when-true)
+      (list (list 'j end-label)
+            (list 'label else-label))
+      (compile-expression when-false)
+      (list (list 'label end-label)))))
+
+(defn second [items]
+  (first (rest items)))
+
+; Without an else branch, the third argument is nil, which is what we want.
+(defn compile-if [arguments]
+  (if (< 1 (length arguments) 4)
+    (compile-branches (first arguments)
+                      (second arguments)
+                      (second (rest arguments)))
+    mistake))
+
+; Each test but the first belongs to the else branch of the one before it.
+(defn compile-cond [clauses]
+  (cond
+    (empty? clauses) (compile-constant nil)
+    (= (length clauses) 1) mistake
+    true (compile-branches (first clauses)
+                           (second clauses)
+                           (cons 'cond (rest (rest clauses))))))
+
 ; The runtime routine for each primitive. These follow the same convention:
 ; the arguments are on the stack, with the last one on top, and a0 holds
 ; their count.
@@ -348,6 +382,8 @@
   (cond
     (= operator 'quote) (compile-quote arguments)
     (= operator 'do) (compile-body arguments)
+    (= operator 'if) (compile-if arguments)
+    (= operator 'cond) (compile-cond arguments)
     true (compile-call operator arguments)))
 
 (defn compile-expression [expression]
