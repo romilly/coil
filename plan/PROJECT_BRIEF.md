@@ -49,7 +49,15 @@ Values: integers, symbols, lists, functions, `true`, `false`, `nil`.
 
 Starting primitives: `cons`, `first`, `rest`, `list`, `concat`, `empty?`, `seq?`, `symbol?`, `integer?`, `+`, `-`, `*`, `quot`, `rem`, `<`, `=`.
 
-Primitives for text and labels: read a character, write a character, convert between symbols and lists of character codes, and `new-label`. All but `new-label` still need names.
+Primitives for text and labels. Clojure does not have these, so the Clojure tests define them.
+
+- `(read-character)` returns the code of the next input character, or `nil` at the end of the input.
+- `(write-character 65)` writes `A` and returns `nil`.
+- `(symbol-to-characters 'ab)` returns `(97 98)`.
+- `(characters-to-symbol '(97 98))` returns `ab`.
+- `(new-label)` returns a new symbol each time: `L1`, `L2` and so on.
+
+Characters are ASCII. What happens with other codes is not yet decided.
 
 ```clojure
 (defn length [items]
@@ -149,7 +157,9 @@ Work test-first. Keep one shared set of small programs with expected output, and
 2. compiled code under QEMU
 3. compiled code on the Pico 2
 
-The output is the printed value of the program's last expression.
+The output is whatever the program writes. A program that writes nothing prints the value of its last expression instead. After an error, the output is anything already written, followed by `error`.
+
+`run` also accepts the text that the program can read as input.
 
 ## Milestones
 
@@ -164,7 +174,7 @@ The output is the printed value of the program's last expression.
 ## Open questions
 
 1. **Types.** The first version is dynamically typed. Whether to add static types later is deferred.
-2. **Small details.** The end-of-input marker, the names of the text primitives, and the exact tag patterns for lists, symbols and functions.
+2. **Small details.** The end-of-input marker, and the exact tag patterns for lists, symbols and functions.
 
 ## Environment
 
