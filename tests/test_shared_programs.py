@@ -166,3 +166,15 @@ def test_arithmetic_takes_any_number_of_arguments(source: str, expected: str) ->
 )
 def test_comparisons_take_any_number_of_arguments(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(+ 1 2) ; a comment", "3"),
+        ("1 ; one\n2", "2"),
+        ("; only a comment", ""),
+    ],
+)
+def test_comments_are_ignored(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

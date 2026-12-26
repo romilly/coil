@@ -1,11 +1,14 @@
 """Turns COIL source text into expressions."""
 
+import re
 from dataclasses import dataclass
 
 from coil.integers import check_range
 
 # Square brackets make an ordinary list. They only help the human reader.
 CLOSING_BRACKETS = {"(": ")", "[": "]"}
+
+COMMENT = re.compile(r";.*")
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,7 @@ def read_program(source: str) -> list[Expression]:
 
 
 def split_into_tokens(source: str) -> list[str]:
+    source = COMMENT.sub("", source)
     for bracket in "()[]":
         source = source.replace(bracket, f" {bracket} ")
     return source.split()
