@@ -222,3 +222,7 @@ def test_apostrophe_is_short_for_quote(source: str, expected: str) -> None:
 )
 def test_quoted_list_prints_its_items(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+def test_empty_list_needs_no_quote() -> None:
+    assert_that(Interpreter().run("()"), equal_to("()"))
