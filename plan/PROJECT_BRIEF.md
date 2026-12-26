@@ -134,10 +134,21 @@ This sketch shows the intended style:
       (list (list 'label end-label)))))
 ```
 
+### Functions and names
+
+- **Calls.** The caller puts the function on the stack, then its arguments from left to right, and their count in `a0`. The function checks the count, removes the arguments and leaves its result in `a0`. The caller then removes the function. Primitives follow the same rules, so they are ordinary values.
+- **Local names.** Parameters and `let` names live on the stack, at fixed distances from a frame pointer, `s0`.
+- **Tail calls.** The new function and arguments are moved over the current ones, and then the code jumps. The stack does not grow.
+- **Closures.** A function is a cell holding a code address and a list of captured values. As in the interpreter, it captures every local name that is visible where it is made. The values are copied, which is safe because they never change.
+- **Global names.** Each has one word of memory. A marker, 32, shows that it is not defined yet, and using it then is an error.
+- **Symbols.** A symbol is a cell whose first word is a list of its characters. Two symbols are equal if their characters are.
+- **Quoted lists and symbols** are built each time they are evaluated.
+
 ## The runtime
 
-- Values are tagged in their low bits. An integer has low bit 1, leaving 31 bits for the number. Lists, symbols and functions use the other low-bit patterns.
+- Values are tagged in their low bits. An integer has low bit 1, leaving 31 bits for the number. Pointers have `010` in their low three bits for a list, `100` for a symbol and `110` for a function.
 - `false` is the word 0, `nil` is 8, `true` is 16 and the empty list is 24. The integer 0 is stored as 1, so it still counts as true.
+- Cells are handed out in order. Until there is a garbage collector, running out of them is an error.
 - Every heap object is a cell of two 32-bit words (8 bytes), so the collector needs no size headers. A closure is a cell holding a code address and a list of captured values.
 - Use a simple copying collector. It halves the usable heap but is easy to explain.
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
@@ -176,7 +187,7 @@ The output is whatever the program writes. A program that writes nothing prints 
 ## Open questions
 
 1. **Types.** The first version is dynamically typed. Whether to add static types later is deferred.
-2. **Small details.** The end-of-input marker, and the exact tag patterns for lists, symbols and functions.
+2. **Small details.** The end-of-input marker.
 
 ## Environment
 
