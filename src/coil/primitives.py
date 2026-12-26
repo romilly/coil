@@ -1,5 +1,7 @@
 """The functions that the runtime provides."""
 
+from collections.abc import Callable
+
 from coil.integers import wrap
 from coil.values import Names, Primitive, Value
 
@@ -36,12 +38,24 @@ def equal(left: Value, right: Value) -> bool:
     return type(left) is type(right) and left == right
 
 
+def on_integers(operation: Callable[[int, int], Value]) -> Primitive:
+    """Make a primitive that refuses anything but two integers."""
+
+    def checked_operation(left: Value, right: Value) -> Value:
+        # Python would accept true and false, because it counts them as integers.
+        if type(left) is not int or type(right) is not int:
+            raise ValueError(f"Not integers: {left} and {right}")
+        return operation(left, right)
+
+    return Primitive(checked_operation)
+
+
 PRIMITIVES: Names = {
-    "+": Primitive(add),
-    "-": Primitive(subtract),
-    "*": Primitive(multiply),
-    "quot": Primitive(quotient),
-    "rem": Primitive(remainder),
-    "<": Primitive(is_less),
+    "+": on_integers(add),
+    "-": on_integers(subtract),
+    "*": on_integers(multiply),
+    "quot": on_integers(quotient),
+    "rem": on_integers(remainder),
+    "<": on_integers(is_less),
     "=": Primitive(equal),
 }
