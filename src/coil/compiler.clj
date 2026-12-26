@@ -676,6 +676,7 @@
     (symbol-to-characters symbol_to_characters_value)
     (characters-to-symbol characters_to_symbol_value)
     (write-character write_character_value)
+    (read-character read_character_value)
     (new-label new_label_value)))
 
 ; 32 marks a name that has no value yet.

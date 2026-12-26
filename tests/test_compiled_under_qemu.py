@@ -4,7 +4,7 @@ import pytest
 from hamcrest import assert_that, equal_to
 
 from coil.adapters.qemu_runner import QemuRunner
-from tests.shared_programs import COMPILED_SO_FAR, PROGRAMS
+from tests.shared_programs import RUNS
 
 pytestmark = pytest.mark.skipif(
     shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
@@ -17,6 +17,9 @@ def runner() -> QemuRunner:
     return QemuRunner()
 
 
-@pytest.mark.parametrize("source", COMPILED_SO_FAR)
-def test_compiled_program_gives_expected_output(source: str, runner: QemuRunner) -> None:
-    assert_that(runner.run(source), equal_to(PROGRAMS[source]))
+@pytest.mark.parametrize(("source", "input_text"), RUNS)
+def test_compiled_program_gives_expected_output(
+    source: str, input_text: str, runner: QemuRunner
+) -> None:
+    output = runner.run(source, input_text)
+    assert_that(output, equal_to(RUNS[source, input_text]))

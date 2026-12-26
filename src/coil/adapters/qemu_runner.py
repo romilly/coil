@@ -35,6 +35,9 @@ MACHINE = ["-machine", "virt", "-bios", "none"]
 CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
 EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
+# A UART has no end of file, so the runtime looks for this character.
+END_OF_INPUT = "\x04"
+
 
 class QemuRunner(ProgramRunner):
     def __init__(self, stack_size: str = "1M") -> None:
@@ -51,7 +54,7 @@ class QemuRunner(ProgramRunner):
             return "error"
         with TemporaryDirectory() as folder:
             program = self.build(assembly, Path(folder))
-            return run_tool([*EMULATE, "-kernel", str(program)], input_text)
+            return run_tool([*EMULATE, "-kernel", str(program)], input_text + END_OF_INPUT)
 
     def build(self, assembly: str, folder: Path) -> Path:
         """Assemble the program and link it with the runtime."""
