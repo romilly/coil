@@ -49,6 +49,19 @@ def bit_or(first: int, second: int, *others: int) -> int:
     return result
 
 
+def shift_left(number: int, amount: int) -> int:
+    return wrap(number << shift_amount(amount))
+
+
+def shift_right(number: int, amount: int) -> int:
+    return number >> shift_amount(amount)
+
+
+def shift_amount(amount: int) -> int:
+    """As in Clojure, only the lowest 6 bits count."""
+    return amount % 64
+
+
 def is_less(first: int, *others: int) -> bool:
     """Say whether each number is less than the next one."""
     return all(left < right for left, right in pairwise((first, *others)))
@@ -152,6 +165,8 @@ PRIMITIVES: Names = {
     "rem": on_integers(remainder),
     "bit-and": on_integers(bit_and),
     "bit-or": on_integers(bit_or),
+    "bit-shift-left": on_integers(shift_left),
+    "bit-shift-right": on_integers(shift_right),
     "<": on_integers(is_less),
     "=": Primitive(equal),
     "cons": Primitive(cons),

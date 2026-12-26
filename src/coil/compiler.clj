@@ -666,6 +666,8 @@
     (rem remainder_value)
     (bit-and bit_and_value)
     (bit-or bit_or_value)
+    (bit-shift-left shift_left_value)
+    (bit-shift-right shift_right_value)
     (< is_less_value)
     (= equal_value)
     (cons cons_value)

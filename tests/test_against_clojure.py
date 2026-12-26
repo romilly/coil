@@ -22,6 +22,8 @@ KNOWN_DIFFERENCES: dict[str, str] = {
     "(+ 1073741823 1)": "1073741824",
     "(* 1073741823 2)": "2147483646",
     "(quot -1073741824 -1)": "1073741824",
+    "(bit-shift-left 1 30)": "1073741824",
+    "(bit-shift-left 1 31)": "2147483648",
     # COIL leaves out octal integers.
     "010": "8",
     # COIL has no vectors, so square brackets make a list.

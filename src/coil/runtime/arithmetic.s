@@ -58,7 +58,7 @@ subtract_single:
         ret
 
 # Take two numbers off the stack and remove their tags. The first goes in a1
-# and the second, which must not be 0, in a2.
+# and the second in a2.
         .macro  pop_two_numbers
         li      t0, 2
         bne     a0, t0, stop_with_error
@@ -66,17 +66,18 @@ subtract_single:
         pop_integer a1
         srai    a2, a2, 1
         srai    a1, a1, 1
-        beqz    a2, stop_with_error
         .endm
 
 # quotient: RISC-V rounds towards zero, as COIL does.
         primitive quotient
         pop_two_numbers
+        beqz    a2, stop_with_error     # nothing can be divided by 0
         div     a0, a1, a2
         j       tag_integer
 
         primitive remainder
         pop_two_numbers
+        beqz    a2, stop_with_error     # nothing can be divided by 0
         rem     a0, a1, a2
         # Falls through to tag_integer.
 
@@ -108,6 +109,29 @@ bit_or_next:
         or      a1, a1, t0
         addi    a0, a0, -1
         j       bit_or_next
+
+# shift_left and shift_right: as in Clojure, only the lowest 6 bits of the
+# amount count. RISC-V uses only the lowest 5, so deal with amounts of more
+# than 31 first.
+        primitive shift_left
+        pop_two_numbers
+        andi    a2, a2, 63
+        li      t0, 31
+        bleu    a2, t0, shift_left_now
+        li      a1, 0                   # every bit is shifted out
+shift_left_now:
+        sll     a0, a1, a2
+        j       tag_integer
+
+        primitive shift_right
+        pop_two_numbers
+        andi    a2, a2, 63
+        li      t0, 31
+        bleu    a2, t0, shift_right_now
+        mv      a2, t0                  # this leaves only copies of the sign
+shift_right_now:
+        sra     a0, a1, a2
+        j       tag_integer
 
 # is_less: look at the numbers from last to first, comparing each one with the
 # number after it. Tagging does not change their order.
