@@ -178,3 +178,7 @@ def test_comparisons_take_any_number_of_arguments(source: str, expected: str) ->
 )
 def test_comments_are_ignored(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+def test_commas_count_as_spaces() -> None:
+    assert_that(Interpreter().run("(+ 1,2)"), equal_to("3"))

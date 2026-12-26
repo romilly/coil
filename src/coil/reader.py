@@ -28,7 +28,7 @@ def read_program(source: str) -> list[Expression]:
 
 
 def split_into_tokens(source: str) -> list[str]:
-    source = COMMENT.sub("", source)
+    source = COMMENT.sub("", source).replace(",", " ")
     for bracket in "()[]":
         source = source.replace(bracket, f" {bracket} ")
     return source.split()
