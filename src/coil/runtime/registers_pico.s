@@ -1,4 +1,4 @@
-# Names that the Pico's setup files share. Section numbers in those files refer
+# Names that the Pico's other files share. Section numbers in those files refer
 # to the RP2350 datasheet.
 
 # Writing to a register's address plus one of these sets or clears only the

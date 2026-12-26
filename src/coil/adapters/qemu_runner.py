@@ -11,11 +11,13 @@ MACHINE = ["-machine", "virt", "-bios", "none"]
 CONSOLE = ["-display", "none", "-monitor", "none", "-serial", "stdio"]
 EMULATE = ["qemu-system-riscv32", *MACHINE, *CONSOLE]
 
+BOARD_FILES = ["console_qemu.s"]
+
 
 class QemuRunner(CompilingRunner):
     def __init__(self, heap_size: str = "64M", always_collect: bool = False) -> None:
         self.builder = ProgramBuilder(
-            ["console_qemu.s"], "qemu.ld", heap_size, always_collect
+            BOARD_FILES, "qemu.ld", heap_size, always_collect
         )
 
     def run_assembly(self, assembly: str, input_text: str = "") -> str:

@@ -11,10 +11,12 @@ SECTIONS
 {
     /* RAM begins here, and QEMU starts running at its first word. */
     . = 0x80000000;
-    .text : { *(.text.start) *(EXCLUDE_FILE(*program.o) .text) }
-    .rodata : { *(.rodata) }
-    .data : { *(EXCLUDE_FILE(*program.o) .data) }
-    .bss : { *(.bss) }
+    .runtime : { *runtime.o(.text) }
+
+    /* The Pico cannot load a word unless its address is a multiple of 4. */
+    . = ALIGN(4);
+    printer_header = .;
+    .printer : { *printer.o(.text .data) }
 
     . = ALIGN(4);
     program_header = .;

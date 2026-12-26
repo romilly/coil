@@ -4,19 +4,12 @@
 # handed out from it in order. Register s1 holds the address of the next free
 # cell, and s3 holds the end of the half that is in use.
 
-        .include "values.inc"
-
-        .text
-
 # make_cell: make a cell from the words in a0 and a1, and return its address
 # in a0. This may move every other cell, so a caller must keep its pointers on
 # the stack, where the collector updates them. Registers a2 to a4 are not
 # changed, but they must not hold pointers.
-        .globl make_cell
 make_cell:
-        .if     ALWAYS_COLLECT == 0     # an option for testing the collector
         bltu    s1, s3, make_cell_now
-        .endif
         addi    sp, sp, -12
         sw      ra, 8(sp)
         sw      a0, 4(sp)

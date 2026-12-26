@@ -1,3 +1,5 @@
+# This file comes first, because the others use these names.
+#
 # How values are represented. An integer is twice its number, plus 1, so its
 # lowest bit is always set. These are the values that are not integers.
 

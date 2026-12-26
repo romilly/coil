@@ -12,7 +12,13 @@ from coil.adapters.program_builder import (
     find_labels,
 )
 
-BOARD_FILES = ["start_pico.s", "clock_pico.s", "psram_pico.s", "console_pico.s"]
+BOARD_FILES = [
+    "registers_pico.s",
+    "start_pico.s",
+    "clock_pico.s",
+    "psram_pico.s",
+    "console_pico.s",
+]
 
 
 class PicoRunner(CompilingRunner):
@@ -34,7 +40,13 @@ class PicoRunner(CompilingRunner):
     def assembler_input(self, assembly: str) -> str:
         """Add what COIL's assembler needs to know about the runtime."""
         labels = self.runtime_labels
-        names = [f".equ {name},{address}\n" for name, address in labels.items()]
+        # Leave out the names that this program does not use, to save time.
+        words = set(assembly.replace(",", " ").split())
+        names = [
+            f".equ {name},{address}\n"
+            for name, address in labels.items()
+            if name in words
+        ]
         return f"{labels['program_header']}\n{''.join(names)}{HEADER}{assembly}"
 
     def run_machine_code(self, machine_code: str, input_text: str = "") -> str:

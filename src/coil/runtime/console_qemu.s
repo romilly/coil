@@ -9,10 +9,7 @@
         .equ    TEST_DEVICE, 0x100000   # controls the emulator itself
         .equ    POWER_OFF, 0x5555
 
-        .text
-
 # send_character: send the character code in a0. Uses t0 and t1.
-        .globl send_character
 send_character:
         li      t0, UART
 wait_until_ready:
@@ -23,7 +20,6 @@ wait_until_ready:
         ret
 
 # receive_character: wait for a character, and return its code in a0. Uses t0.
-        .globl receive_character
 receive_character:
         li      t0, UART
 wait_for_character:
@@ -34,7 +30,6 @@ wait_for_character:
         ret
 
 # stop: end the emulation. This does not return.
-        .globl stop
 stop:
         li      t0, TEST_DEVICE
         li      t1, POWER_OFF

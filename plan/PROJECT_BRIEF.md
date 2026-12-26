@@ -173,13 +173,13 @@ This sketch shows the intended style:
 
 ### The assembler
 
-- `assembler.clj` is a separate COIL program. It reads the assembly that the compiler writes. It also handles the other instructions, constants and sums that the runtime uses, but not yet the rest of what is in the runtime's files. It writes the machine code as text: one line of 8 hexadecimal digits for each 32-bit word.
+- `assembler.clj` is a separate COIL program. It reads the assembly that the compiler writes. It also handles everything in the runtime's files. It writes the machine code as text: one line of 8 hexadecimal digits for each 32-bit word.
 - The first line of its input is the address where the program will go. Then come the runtime's names and addresses, as lines such as `.equ stop,536870912`.
 - The first pass gives every label an address, and turns each line into something smaller than its text. The second pass writes the code. The size of each instruction depends only on its own line, and on constants that are defined before it.
 - A table lists each instruction with its format and code numbers, as the RISC-V manual does. To add an instruction in a format that is already there, add a line to the table.
 - A COIL integer has 31 bits, so each 32-bit word is made as two halves of 16 bits.
 - Compressed instructions are not used.
-- `.data` and `.balign 4` need no action, because everything is a whole number of words, and the data follows the code.
+- `.data` needs no action, because the data simply follows the code. `.balign 8` adds at most one word, because everything is a whole number of words.
 - A branch that is out of range is an error. If a program ever needs one, change the compiler to write a branch around a jump.
 - Measured on 26 December 2026: assembling the whole compiler fits in a heap of 2 MB, counting both halves, and a stack of 128 KB.
 - The GNU assembler and linker must give the same machine code, with compression and relaxation turned off.
@@ -189,13 +189,20 @@ This sketch shows the intended style:
 
 ### Assembling the runtime
 
-This is for milestone 8. Extend the assembler a little, and simplify the runtime until the two meet. Both must stay readable.
+The assembler and the runtime were made to meet in the middle, so that both stay readable.
 
-- The assembler gains the other instructions that the runtime uses, named constants, simple sums such as `RESETS + CLEAR`, and numbers of 32 bits. Many hardware addresses do not fit in a COIL integer.
-- The runtime loses its macros, which become subroutines or are written out, and its included files. Every label gets a name that no other file uses, so that the files can be joined in order.
+- The assembler has the instructions that the runtime uses, named constants, simple sums such as `RESETS + CLEAR`, and numbers of 32 bits. Many hardware addresses do not fit in a COIL integer.
+- The runtime has no macros and no included files. Every label has a name that no other file uses, so the files are simply joined in order, with the constants first.
 - Patterns of bits are written as hexadecimal numbers, with a comment that explains each field.
-- The GNU assembler must still give the same machine code.
+- Routines that check the arguments of primitives return to the address in `t6` or `t4`, so that a primitive does not have to save its own return address.
+- The GNU assembler gives the same machine code for the whole runtime, for each board.
+- Normal builds on the PC still use the GNU assembler, because it is faster. Still to do: assemble the runtime on the Pico.
 - A first copy of the compiler and the assembler, already built, will always be needed to start from. The debugger is still needed to load programs.
+
+### Later ideas
+
+- **A stand-alone REPL.** Add primitives for I2C, and use an I2C keyboard and display, so that the board needs no computer.
+- **Full documentation**, written with the project documentation skill.
 
 ## Main risks
 

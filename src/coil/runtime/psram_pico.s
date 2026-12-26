@@ -1,8 +1,6 @@
 # The Pico Plus 2 W's PSRAM, which is an extra memory chip of 8 MB. It is an
 # APS6404L, which has a datasheet of its own.
 
-        .include "pico.inc"
-
         # The pins for the memory chips, and the other pins. Each kind has
         # two parts, one to connect the pins and one for their electrics.
         .equ    MEMORY_PINS_RESET, 0x480        # bits 10 and 7
@@ -28,11 +26,8 @@
         .equ    CACHE_MAINTENANCE, 0x18000000
         .equ    CACHE_SIZE, 16384
 
-        .text
-
 # connect_memory_pins: connect the memory interface to the pins that the flash
 # and the PSRAM share, and to pin 47, which selects the PSRAM on this board.
-        .globl connect_memory_pins
 connect_memory_pins:
         mv      t2, ra
         li      a0, MEMORY_PINS_RESET + OTHER_PINS_RESET
@@ -65,7 +60,6 @@ connect_next_pin:
 # reset_memory_chip: put the PSRAM into its normal state, in which commands
 # are sent one bit at a time. It does not reset with the RP2350, so an earlier
 # program may have left it expecting four bits at a time (section 12.14.5).
-        .globl reset_memory_chip
 reset_memory_chip:
         mv      t2, ra
         li      t0, MEMORY_INTERFACE
@@ -97,7 +91,6 @@ wait_until_sent:
         ret
 
 # map_memory_chip: make the PSRAM appear as memory, from address 0x11000000.
-        .globl map_memory_chip
 map_memory_chip:
         li      t0, MEMORY_INTERFACE
         # The chip's limits, and the settings that keep to them, counted in

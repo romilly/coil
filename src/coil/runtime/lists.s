@@ -1,12 +1,7 @@
 # Lists. A cell holds the first item and the rest of the list.
 
-        .include "values.inc"
-
-        .text
-
 # prepend: make a list whose first item is a0 and whose rest is a1.
 # Uses t0.
-        .globl prepend
 prepend:
         addi    sp, sp, -4
         sw      ra, 0(sp)
@@ -16,7 +11,6 @@ prepend:
         addi    sp, sp, 4
         ret
 
-        .globl cons
 cons:
         li      t0, 2
         bne     a0, t0, stop_with_error
@@ -26,7 +20,6 @@ cons:
         addi    sp, sp, 4
         j       prepend
 
-        .globl first
 first:
         li      t0, 1
         bne     a0, t0, stop_with_error
@@ -39,7 +32,6 @@ first:
 first_done:
         ret
 
-        .globl rest
 rest:
         li      t0, 1
         bne     a0, t0, stop_with_error
@@ -53,7 +45,6 @@ rest_done:
 
 # make_list: start with an empty list, and add the arguments from last to
 # first. The return address waits in a3, because the calls change ra.
-        .globl make_list
 make_list:
         mv      a3, ra
         mv      a2, a0                  # how many arguments are left
@@ -74,7 +65,6 @@ make_list_done:
 # the items on the stack, then add them to the result from last to first.
 # While cells are being made, the items are safe on the stack, and prepend
 # takes care of the result.
-        .globl concat
 concat:
         mv      a3, ra
         mv      a2, a0                  # how many lists are left
@@ -113,7 +103,6 @@ concat_done:
         jr      a3
 
 # is_empty: the argument must be a list.
-        .globl is_empty
 is_empty:
         li      t0, 1
         bne     a0, t0, stop_with_error

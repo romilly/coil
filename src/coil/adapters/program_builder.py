@@ -11,7 +11,10 @@ COMPILER = SOURCE_FOLDER / "compiler.clj"
 ASSEMBLER = SOURCE_FOLDER / "assembler.clj"
 PRINTER = SOURCE_FOLDER / "printer.clj"
 RUNTIME = SOURCE_FOLDER / "runtime"
+# The files are joined in this order. The first holds only names for the others,
+# and the code at the start of the second is where QEMU begins.
 RUNTIME_FILES = [
+    "values.s",
     "start.s",
     "errors.s",
     "globals.s",
@@ -29,8 +32,18 @@ RUNTIME_FILES = [
 ]
 
 PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
-ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR, "-I", str(RUNTIME)]
+ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
+# Let the program and the printer use every name in the runtime. The names that
+# the assembler makes for itself do not begin with a letter.
+SHARE_NAMES = [
+    "riscv64-unknown-elf-objcopy",
+    "--wildcard",
+    "--globalize-symbol=[a-zA-Z]*",
+]
+
+# Without this line, the runtime collects garbage every time it makes a cell.
+SKIP_COLLECTOR = "        bltu    s1, s3, make_cell_now\n"
 
 # The runtime looks for this character, because a UART has no end of file.
 END_OF_INPUT = "\x04"
@@ -54,18 +67,17 @@ class ProgramBuilder:
         self.layout = [f"--defsym=HEAP_SIZE={heap_size}", "-T", script]
         self.runtime_folder = TemporaryDirectory()
         folder = Path(self.runtime_folder.name)
-        option = f"--defsym=ALWAYS_COLLECT={int(always_collect)}"
-        self.runtime = [
-            assemble(RUNTIME / name, folder, option)
-            for name in [*RUNTIME_FILES, *board_files]
-        ]
-        self.runtime.append(assemble_printer(folder))
+        runtime = assemble(
+            runtime_source(board_files, always_collect), folder / "runtime.o"
+        )
+        run_tool([*SHARE_NAMES, runtime])
+        printer = compile_to_assembly(PRINTER.read_text())
+        self.runtime = [runtime, assemble(HEADER + printer, folder / "printer.o")]
 
     def build(self, assembly: str, folder: Path) -> Path:
         """Assemble the program and link it with the runtime."""
-        source = folder / "program.s"
-        source.write_text(HEADER + assembly)
-        return self.link([assemble(source, folder), *self.runtime], folder)
+        program = assemble(HEADER + assembly, folder / "program.o")
+        return self.link([*self.runtime, program], folder)
 
     def build_runtime(self) -> Path:
         """Link the runtime on its own, for programs that COIL's assembler builds."""
@@ -77,13 +89,15 @@ class ProgramBuilder:
         return linked
 
 
-def assemble_printer(folder: Path) -> str:
-    """Compile the printer, a COIL program that the runtime runs after another."""
-    source = folder / "printer.s"
-    # The Pico cannot load a word unless its address is a multiple of 4.
-    label = ".balign 4\n.globl printer_header\nprinter_header:\n"
-    source.write_text(label + HEADER + compile_to_assembly(PRINTER.read_text()))
-    return assemble(source, folder)
+def runtime_source(board_files: list[str], always_collect: bool = False) -> str:
+    """Join the runtime's files. An option for testing makes it always collect."""
+    files = [RUNTIME / name for name in [*RUNTIME_FILES, *board_files]]
+    source = "\n".join(file.read_text() for file in files)
+    if not always_collect:
+        return source
+    if SKIP_COLLECTOR not in source:
+        raise ValueError("The line that skips the garbage collector has changed")
+    return source.replace(SKIP_COLLECTOR, "")
 
 
 def compile_to_assembly(source: str) -> str:
@@ -91,11 +105,10 @@ def compile_to_assembly(source: str) -> str:
     return Interpreter().run_unguarded(COMPILER.read_text(), source)
 
 
-def assemble(source: Path, folder: Path, *options: str) -> str:
-    """Assemble one file on its own, so that its labels stay private."""
-    object_file = str(folder / source.with_suffix(".o").name)
-    run_tool([*ASSEMBLE, *options, str(source), "-o", object_file])
-    return object_file
+def assemble(assembly: str, object_file: Path) -> str:
+    """Assemble some code on its own, so that its labels stay private."""
+    run_tool([*ASSEMBLE, "-", "-o", str(object_file)], assembly)
+    return str(object_file)
 
 
 def run_tool(command: list[str], input_text: str = "") -> str:

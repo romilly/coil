@@ -8,6 +8,7 @@
 (def new-line 10)
 (def space 32)
 (def double-quote 34)
+(def number-sign 35)
 (def open-round 40)
 (def close-round 41)
 (def comma 44)
@@ -50,16 +51,6 @@
 ; of a symbol is an error, and the symbol says what went wrong.
 (defn fail [reason]
   (first reason))
-
-(defn last-item [items]
-  (if (empty? (rest items))
-    (first items)
-    (last-item (rest items))))
-
-(defn without-last [items]
-  (if (empty? (rest items))
-    '()
-    (cons (first items) (without-last (rest items)))))
 
 ; Each entry in a table is a list that begins with a name. The result is nil if
 ; the name is not there.
@@ -134,6 +125,12 @@
 
 (defn separator? [code]
   (member? code separators))
+
+; A name or a number ends at one of these.
+(defn ends-word? [code]
+  (if (= code colon)
+    true
+    (separator? code)))
 
 (defn double-quote? [code]
   (= code double-quote))
@@ -211,12 +208,18 @@
     (read-number characters)
     (characters-to-symbol characters)))
 
+; The colon after a label becomes this symbol.
+(def label-mark (characters-to-symbol (list colon)))
+
 ; For example, the words of   lw a0,4(sp)   are   (lw a0 4 sp)
-; Quotes go around the names that could contain a separator.
+; Quotes go around the names that could contain a separator. A number sign
+; starts a comment, which goes on to the end of the line.
 (defn split-line [line]
   (cond
     (empty? line) '()
     (separator? (first line)) (split-line (rest line))
+    (= (first line) number-sign) '()
+    (= (first line) colon) (cons label-mark (split-line (rest line)))
 
     (double-quote? (first line))
     (let [result (read-until double-quote? (rest line))]
@@ -224,16 +227,9 @@
             (split-line (rest (second result)))))
 
     true
-    (let [result (read-until separator? line)]
+    (let [result (read-until ends-word? line)]
       (cons (word-value (first result))
             (split-line (second result))))))
-
-; A label is alone on its line, and has a colon after it.
-(defn label-line? [line]
-  (= (last-item line) colon))
-
-(defn label-in [line]
-  (first (split-line (without-last line))))
 
 ; Sums
 ;
@@ -458,6 +454,13 @@
 (defn nothing [codes operands names address]
   '())
 
+; For example,   .balign 8   Every address is a multiple of 4, so this needs one
+; instruction at most. The GNU assembler fills the gap with   addi zero,zero,0
+(defn align [codes operands names address]
+  (if (= (rem address (first operands)) 0)
+    '()
+    (list (short-word 0 0 0 0 calculate-kind))))
+
 ; Instructions
 ;
 ; Each entry has a name, a format, and the code numbers that the format needs.
@@ -489,9 +492,9 @@
     (list 'rem three-registers 51 6 32)
     (list 'fence fixed 15 255)
     (list 'ebreak fixed 115 1)
-    ; The GNU assembler needs these lines, but this one does not.
-    (list '.data nothing)
-    (list '.balign nothing)))
+    (list '.balign align)
+    ; The GNU assembler needs this, but here the data simply follows the code.
+    (list '.data nothing)))
 
 ; These refer to labels, so they have to wait until every label has an address.
 ; Every one of them takes up 4 bytes, except for la and call, which take up 8.
@@ -578,10 +581,10 @@
     total
     (total-size (rest items) (+ total (size-of (first items))))))
 
-(defn items-in [instruction names]
+(defn items-in [instruction names address]
   (let [entry (find-entry (first instruction) instructions)]
     (if entry
-      (encode entry (rest instruction) names nil)
+      (encode entry (rest instruction) names address)
       (let [label-entry (find-entry (first instruction) label-instructions)]
         (if label-entry
           (list (cons label-entry (rest instruction)))
@@ -596,35 +599,43 @@
                      (encode (first item) (rest item) names address)))
       (write-items (rest items) (+ address (size-of item)) names))))
 
+; This gives a value to a name.
+(def define-name '.equ)
+
 ; Both lists are built in reverse, because it is quicker to add to the front.
 ; Turning the names round also puts the runtime's names first, which makes the
 ; most common names the quickest to find.
 (defn assemble-from [start address items names]
-  (let [line (read-next-line)]
+  (let [line        (read-next-line)
+        instruction (join-sums (split-line line))]
     (cond
       (= line nil)
       (write-items (turn-round items) start (turn-round names))
 
-      (label-line? line)
+      (empty? instruction)
+      (assemble-from start address items names)
+
+      ; What follows a label on the same line can only be a comment.
+      (= (second instruction) label-mark)
       (assemble-from start
                      address
                      items
-                     (cons (list (label-in line) address) names))
+                     (cons (list (first instruction) address) names))
+
+      (= (first instruction) define-name)
+      (assemble-from start
+                     address
+                     items
+                     (cons (list (second instruction)
+                                 (value-of (third instruction) names))
+                           names))
 
       true
-      (let [instruction (join-sums (split-line line))]
-        (if (= (first instruction) '.equ)
-          (assemble-from start
-                         address
-                         items
-                         (cons (list (second instruction)
-                                     (value-of (third instruction) names))
-                               names))
-          (let [new-items (items-in (use-real-form instruction) names)]
-            (assemble-from start
-                           (total-size new-items address)
-                           (turn-onto items new-items)
-                           names)))))))
+      (let [new-items (items-in (use-real-form instruction) names address)]
+        (assemble-from start
+                       (total-size new-items address)
+                       (turn-onto items new-items)
+                       names)))))
 
 ; The first line of the input is the address where the program will go.
 (let [start (first (split-line (read-next-line)))]

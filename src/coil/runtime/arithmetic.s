@@ -1,12 +1,7 @@
 # Arithmetic, bit operations and comparison. The word for the number n is 2n + 1.
 
-        .include "values.inc"
-
-        .text
-
 # add: the total starts at the word for 0. Adding two words also adds their
 # two tag bits, so take one away.
-        .globl add
 add:
         li      a1, 1                   # the total
 add_next:
@@ -23,7 +18,6 @@ return_a1:
 
 # multiply: the total starts at the word for 1. Multiplying 2m by n gives
 # 2mn, which only needs its tag bit.
-        .globl multiply
 multiply:
         li      a1, 3                   # the total
 multiply_next:
@@ -38,7 +32,6 @@ multiply_next:
 
 # subtract: a single number is taken from 0. Otherwise add up all but the
 # first, and take that total from the first.
-        .globl subtract
 subtract:
         beqz    a0, stop_with_error
         li      a1, 1                   # the total, starting from 0
@@ -61,14 +54,12 @@ subtract_single:
         ret
 
 # quotient: RISC-V rounds towards zero, as COIL does.
-        .globl quotient
 quotient:
         jal     t4, pop_two_numbers
         beqz    a2, stop_with_error     # nothing can be divided by 0
         div     a0, a1, a2
         j       tag_integer
 
-        .globl remainder
 remainder:
         jal     t4, pop_two_numbers
         beqz    a2, stop_with_error     # nothing can be divided by 0
@@ -82,7 +73,6 @@ tag_integer:
 
 # bit_and and bit_or: the tag bits are all 1, so the result has its tag too.
 # Both need at least two numbers, as in Clojure.
-        .globl bit_and
 bit_and:
         li      t0, 2
         blt     a0, t0, stop_with_error
@@ -94,7 +84,6 @@ bit_and_next:
         addi    a0, a0, -1
         j       bit_and_next
 
-        .globl bit_or
 bit_or:
         li      t0, 2
         blt     a0, t0, stop_with_error
@@ -109,7 +98,6 @@ bit_or_next:
 # shift_left and shift_right: as in Clojure, only the lowest 6 bits of the
 # amount count. RISC-V uses only the lowest 5, so deal with amounts of more
 # than 31 first.
-        .globl shift_left
 shift_left:
         jal     t4, pop_two_numbers
         andi    a2, a2, 63
@@ -120,7 +108,6 @@ shift_left_now:
         sll     a0, a1, a2
         j       tag_integer
 
-        .globl shift_right
 shift_right:
         jal     t4, pop_two_numbers
         andi    a2, a2, 63
@@ -133,7 +120,6 @@ shift_right_now:
 
 # is_less: look at the numbers from last to first, comparing each one with the
 # number after it. Tagging does not change their order.
-        .globl is_less
 is_less:
         beqz    a0, stop_with_error
         li      a1, TRUE                # the result, unless a pair disagrees

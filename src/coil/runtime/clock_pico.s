@@ -1,7 +1,5 @@
 # The Pico's clock.
 
-        .include "pico.inc"
-
         .equ    CLOCKS, 0x40010000
         .equ    SYSTEM_CLOCK_CONTROL, 0x3c
         .equ    SYSTEM_CLOCK_SELECTED, 0x44
@@ -17,11 +15,8 @@
         .equ    PLL_MULTIPLIER, 0x08
         .equ    PLL_DIVIDERS, 0x0c
 
-        .text
-
 # set_up_clock: run at 150 MHz, instead of the slow and inexact clock that the
 # chip starts with. The PSRAM's timing depends on this (sections 8.1 to 8.6).
-        .globl set_up_clock
 set_up_clock:
         # Use the slow clock while changing the fast one.
         li      t0, CLOCKS

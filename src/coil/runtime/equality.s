@@ -1,11 +1,6 @@
 # Comparing values of any kind.
 
-        .include "values.inc"
-
-        .text
-
 # equal: compare the last value with each of the others.
-        .globl equal
 equal:
         beqz    a0, stop_with_error
         mv      a3, ra                  # the return address waits here

@@ -7,13 +7,8 @@
 #
 #       jal     t6, pop_integer
 
-        .include "values.inc"
-
-        .text
-
 # pop_integer: take the value on top of the stack, which must be an integer,
 # and put it in t0. Uses t5.
-        .globl pop_integer
 pop_integer:
         lw      t0, 0(sp)
         addi    sp, sp, 4
@@ -23,7 +18,6 @@ pop_integer:
 
 # pop_list: take the value on top of the stack, which must be a list, and put
 # it in t0. nil counts as an empty list. Uses t5.
-        .globl pop_list
 pop_list:
         lw      t0, 0(sp)
         addi    sp, sp, 4
@@ -43,7 +37,6 @@ pop_list_done:
 # pop_two_numbers: check that there are two arguments, and that both are
 # integers. Remove their tags, and put the first in a1 and the second in a2.
 # Returns to the address in t4. Uses t0, t5 and t6.
-        .globl pop_two_numbers
 pop_two_numbers:
         li      t0, 2
         bne     a0, t0, stop_with_error

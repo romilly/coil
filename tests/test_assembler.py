@@ -4,12 +4,15 @@ from collections.abc import Callable
 import pytest
 from hamcrest import assert_that, equal_to
 
+from coil.adapters.pico_runner import BOARD_FILES as PICO_FILES
 from coil.adapters.program_builder import (
     ASSEMBLER,
     COMPILER,
     HEADER,
     compile_to_assembly,
+    runtime_source,
 )
+from coil.adapters.qemu_runner import BOARD_FILES as QEMU_FILES
 from coil.adapters.qemu_runner import QemuRunner
 from coil.interpreter import Interpreter
 from tests.gnu_assembler import assemble_with_gnu, names_needed
@@ -133,6 +136,10 @@ FILLER = "ret\n" * 1000
         ".equ BIG,0xc0000000\nli t1,BIG + BIG\nli t2,1 - BIG\n",
         "cell:\n.word 32\n.equ value,cell + 6\n.word value\nla a0,value\n",
         ".equ SIZE,5000\nli a0,SIZE\nj L1\nL1:\n",
+        # The layout of a file that a person wrote
+        "# A comment: it ends with a colon:\n\nL1:    # here\n    li   a0, 1  # a, b\n    j    L1\n",
+        '"global:a:#b":\nla a0,"global:a:#b"  # not a comment before this\n',
+        ".word 1\n.balign 8\n.word 2\n.balign 8\n.word 3\n.word 4\n.balign 8\nL1:\nj L1\nret\n",
         # Later labels depend on the size of everything before them.
         "li a0,5*2+1\nli a0,5000*2+1\ncall L1\nla a0,L1\nL1:\nj L1\n",
     ],
@@ -186,13 +193,30 @@ def compiled_assembler() -> Callable[[str], str]:
 def test_whole_program_has_the_right_code(
     source: str, compiled_assembler: Callable[[str], str]
 ) -> None:
-    program = HEADER + compile_to_assembly(source)
-    # Any addresses will do for the runtime, as long as jumps can reach them.
-    runtime = "".join(
-        f".equ {name},{ADDRESS - 4096 + 4 * position}\n"
+    check_whole_program(HEADER + compile_to_assembly(source), compiled_assembler)
+
+
+@pytest.mark.skipif(
+    shutil.which("qemu-system-riscv32") is None, reason="QEMU is not installed"
+)
+@pytest.mark.parametrize("board_files", [QEMU_FILES, PICO_FILES], ids=["qemu", "pico"])
+def test_whole_runtime_has_the_right_code(
+    board_files: list[str], compiled_assembler: Callable[[str], str]
+) -> None:
+    # The GNU assembler rounds the size up to a multiple of 8, so do the same.
+    source = runtime_source(board_files) + ".balign 8\n"
+    check_whole_program(source, compiled_assembler)
+
+
+def check_whole_program(
+    program: str, compiled_assembler: Callable[[str], str]
+) -> None:
+    # Any addresses will do for the other names, as long as jumps can reach them.
+    others = {
+        name: ADDRESS - 4096 + 4 * position
         for position, name in enumerate(names_needed(program))
-    )
-    assembly = runtime + program
+    }
+    definitions = "".join(f".equ {name},{value}\n" for name, value in others.items())
     # Comparing lines makes a difference easier to find in the test's report.
-    expected = assemble_with_gnu(assembly, ADDRESS).splitlines()
-    assert compiled_assembler(assembly).splitlines() == expected
+    expected = assemble_with_gnu(program, ADDRESS, others).splitlines()
+    assert compiled_assembler(definitions + program).splitlines() == expected

@@ -1,11 +1,6 @@
 # Symbols. The first word of a symbol's cell is a list of its characters.
 
-        .include "values.inc"
-
-        .text
-
 # make_symbol: make a symbol from the list of characters in a0.
-        .globl make_symbol
 make_symbol:
         addi    sp, sp, -4
         sw      ra, 0(sp)
@@ -17,7 +12,6 @@ make_symbol:
         ret
 
 # characters_to_symbol: check that every item is an integer.
-        .globl characters_to_symbol
 characters_to_symbol:
         li      t0, 1
         bne     a0, t0, stop_with_error
@@ -33,7 +27,6 @@ check_next_character:
         lw      a1, REST(a1)
         j       check_next_character
 
-        .globl symbol_to_characters
 symbol_to_characters:
         li      t0, 1
         bne     a0, t0, stop_with_error
