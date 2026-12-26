@@ -182,7 +182,9 @@ This sketch shows the intended style:
 - A branch that is out of range is an error. If a program ever needs one, change the compiler to write a branch around a jump.
 - Measured on 26 December 2026: assembling the whole compiler fits in a heap of 2 MB, counting both halves, and a stack of 128 KB.
 - The GNU assembler and linker must give the same machine code, with compression and relaxation turned off.
-- Each program is to begin with a header of three words: the addresses of its first instruction, and of the start and end of its global names. A runtime that was built on its own can then find them.
+- Each program begins with a header of three words: the addresses of its first instruction, and of the start and end of its global names. A runtime that was built on its own can then find them.
+- On the Pico, a program goes straight after the runtime in SRAM. The input and output buffers are at the end of SRAM, with 192 KB each, because the assembly for the compiler must fit in either.
+- The board builds a program in three runs: compile, assemble, then run the machine code. The debugger carries the text between them.
 
 ## Main risks
 

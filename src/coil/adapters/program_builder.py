@@ -33,6 +33,9 @@ LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
 # The runtime looks for this character, because a UART has no end of file.
 END_OF_INPUT = "\x04"
 
+# A program begins with the addresses that the runtime needs to know.
+HEADER = ".word program\n.word globals_start\n.word globals_end\n"
+
 
 class ProgramBuilder:
     """Builds programs for one board, which has its own console and memory layout."""
@@ -58,11 +61,17 @@ class ProgramBuilder:
     def build(self, assembly: str, folder: Path) -> Path:
         """Assemble the program and link it with the runtime."""
         source = folder / "program.s"
-        source.write_text(assembly)
-        program = folder / "program.elf"
-        objects = [assemble(source, folder), *self.runtime]
-        run_tool([*LINK, *self.layout, *objects, "-o", str(program)])
-        return program
+        source.write_text(HEADER + assembly)
+        return self.link([assemble(source, folder), *self.runtime], folder)
+
+    def build_runtime(self) -> Path:
+        """Link the runtime on its own, for programs that COIL's assembler builds."""
+        return self.link(self.runtime, Path(self.runtime_folder.name))
+
+    def link(self, objects: list[str], folder: Path) -> Path:
+        linked = folder / "program.elf"
+        run_tool([*LINK, *self.layout, *objects, "-o", str(linked)])
+        return linked
 
 
 def compile_to_assembly(source: str) -> str:

@@ -25,8 +25,8 @@ ONE_PORT = ["-c", "gdb_port disabled; telnet_port disabled; tcl_port 6666"]
 ADDRESS = ("localhost", 6666)
 # Openocd puts this character at the end of every command and every reply.
 END_OF_MESSAGE = b"\x1a"
-# Openocd refuses to read more bytes than this at once.
-LARGEST_READ = 65536
+# Openocd refuses to read or write more bytes than this at once.
+LARGEST_TRANSFER = 65536
 
 
 class Debugger:
@@ -68,8 +68,8 @@ class Debugger:
 
     def read_bytes(self, address: int, count: int) -> bytes:
         numbers: list[str] = []
-        for start in range(0, count, LARGEST_READ):
-            size = min(LARGEST_READ, count - start)
+        for start in range(0, count, LARGEST_TRANSFER):
+            size = min(LARGEST_TRANSFER, count - start)
             numbers += self.command(f"read_memory {address + start} 8 {size}").split()
         return bytes(int(number, 16) for number in numbers)
 
@@ -77,8 +77,10 @@ class Debugger:
         return int(self.command(f"read_memory {address} 32 1"), 16)
 
     def write_bytes(self, address: int, data: bytes) -> None:
-        numbers = " ".join(str(byte) for byte in data)
-        self.command(f"write_memory {address} 8 {{{numbers}}}")
+        for start in range(0, len(data), LARGEST_TRANSFER):
+            piece = data[start : start + LARGEST_TRANSFER]
+            numbers = " ".join(str(byte) for byte in piece)
+            self.command(f"write_memory {address + start} 8 {{{numbers}}}")
 
     def run_from(self, start: int) -> None:
         """Run from this address until the program halts."""

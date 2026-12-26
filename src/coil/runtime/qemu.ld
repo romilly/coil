@@ -11,10 +11,14 @@ SECTIONS
 {
     /* RAM begins here, and QEMU starts running at its first word. */
     . = 0x80000000;
-    .text : { *(.text.start) *(.text) }
+    .text : { *(.text.start) *(EXCLUDE_FILE(*program.o) .text) }
     .rodata : { *(.rodata) }
-    .data : { *(.data) }
+    .data : { *(EXCLUDE_FILE(*program.o) .data) }
     .bss : { *(.bss) }
+
+    . = ALIGN(4);
+    program_header = .;
+    .program : { *program.o(.text .data) }
 
     . = ALIGN(16);
     stack_limit = . + STACK_RESERVE;

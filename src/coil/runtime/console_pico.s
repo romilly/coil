@@ -2,9 +2,10 @@
 # the input in one buffer before the program starts, and reads the output from
 # another when the program has halted.
 
-        # The compiler's source must fit in the first, and its output in the second.
-        .equ    INPUT_SIZE, 32 * 1024
-        .equ    OUTPUT_SIZE, 256 * 1024
+        # The compiler's own assembly must fit in either, because the compiler
+        # writes it and the assembler reads it.
+        .equ    INPUT_SIZE, 192 * 1024
+        .equ    OUTPUT_SIZE, 192 * 1024
 
         .data
         .balign 4

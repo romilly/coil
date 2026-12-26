@@ -4,7 +4,12 @@ from collections.abc import Callable
 import pytest
 from hamcrest import assert_that, equal_to
 
-from coil.adapters.program_builder import ASSEMBLER, COMPILER, compile_to_assembly
+from coil.adapters.program_builder import (
+    ASSEMBLER,
+    COMPILER,
+    HEADER,
+    compile_to_assembly,
+)
 from coil.adapters.qemu_runner import QemuRunner
 from coil.interpreter import Interpreter
 from tests.gnu_assembler import assemble_with_gnu, names_needed
@@ -110,9 +115,6 @@ def test_reference_has_the_right_code(assembly: str) -> None:
 def test_mistake_is_an_error(assembly: str) -> None:
     assert_that(assemble(assembly), equal_to("error"))
 
-
-# A program begins with the addresses that the runtime needs to know.
-HEADER = ".word program\n.word globals_start\n.word globals_end\n"
 
 READABLE = "\n".join(source for source in PROGRAMS if source not in UNREADABLE)
 
