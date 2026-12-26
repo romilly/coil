@@ -72,6 +72,8 @@ Rules:
 - Integers are 31-bit signed values and wrap on overflow. The Python interpreter must wrap too, because it is the specification.
 - An integer in the source that does not fit in 31 bits is an error. Silently wrapping a number that someone typed would be confusing.
 - An error prints a fixed error line and halts, so that a test can expect it as output.
+- `def` returns the value it defines, so a program that ends with `(def x 5)` prints `5`.
+- An empty program prints nothing.
 
 Left out: vectors, maps, keywords, lazy sequences, macros, Java interop, floating point.
 
@@ -84,6 +86,7 @@ Many test programs should also run in Clojure, which gives an independent check.
 - Clojure integers are 64-bit; ours will be smaller.
 - Use `seq?`, not `list?`. In Clojure, `(list? (cons 1 '(2)))` is false.
 - `(seq? '[a b])` is false in Clojure, where `[a b]` is a vector, but true in COIL. This affects running the compiler itself under Clojure.
+- `def` returns the value it defines. In Clojure it returns a var, which prints as something like `#'user/x`.
 
 ## The compiler
 
