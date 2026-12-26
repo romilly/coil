@@ -5,6 +5,7 @@ from itertools import chain, pairwise
 from math import prod
 
 from coil.integers import wrap
+from coil.reader import Symbol
 from coil.values import Names, Primitive, Value
 
 type Items = tuple[Value, ...]
@@ -76,6 +77,10 @@ def is_list(value: Value) -> bool:
     return isinstance(value, tuple)
 
 
+def is_symbol(value: Value) -> bool:
+    return isinstance(value, Symbol)
+
+
 def on_integers(operation: Callable[..., Value]) -> Primitive:
     """Make a primitive that refuses anything but integers."""
 
@@ -103,4 +108,5 @@ PRIMITIVES: Names = {
     "concat": Primitive(concat),
     "empty?": Primitive(is_empty),
     "seq?": Primitive(is_list),
+    "symbol?": Primitive(is_symbol),
 }

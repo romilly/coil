@@ -298,3 +298,15 @@ def test_empty_list_is_recognised(source: str, expected: str) -> None:
 )
 def test_list_is_a_seq(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(symbol? 'a)", "true"),
+        ("(symbol? 5)", "false"),
+        ("(symbol? 'true)", "false"),
+    ],
+)
+def test_symbol_is_recognised(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
