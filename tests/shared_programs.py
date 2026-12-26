@@ -180,6 +180,7 @@ PROGRAMS: dict[str, str] = {
     "(do (write-character 65) (write-character 66))": "AB",
     # Using a function before it is defined
     "(declare f) (defn g [] (f)) (defn f [] 5) (g)": "5",
+    "(defn skip [n] (if (= n 0) (new-label) (do (new-label) (skip (- n 1))))) (skip 119)": "L120",
     # Mistakes
     "missing": "error",
     "missing 1": "error",
@@ -415,6 +416,10 @@ COMPILED_SO_FAR = [
     "(write-character 65) missing",
     "(write-character true)",
     "(do (write-character 65) (write-character 66))",
+    "(new-label)",
+    "(list (new-label) (new-label))",
+    "(symbol? (new-label))",
+    "(defn skip [n] (if (= n 0) (new-label) (do (new-label) (skip (- n 1))))) (skip 119)",
 ]
 
 # The programs that cannot even be read, because of a mistake.

@@ -21,6 +21,7 @@ RUNTIME_FILES = [
     "kinds.s",
     "equality.s",
     "text.s",
+    "labels.s",
     "arithmetic.s",
     "print_value.s",
     "console_qemu.s",

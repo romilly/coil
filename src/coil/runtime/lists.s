@@ -6,6 +6,7 @@
 
 # prepend: make a list whose first item is a0 and whose rest is a1.
 # Uses t0.
+        .globl prepend
 prepend:
         addi    sp, sp, -4
         sw      ra, 0(sp)
