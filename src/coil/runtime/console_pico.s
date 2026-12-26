@@ -6,6 +6,7 @@
         .balign 4
 input_next:                             # where to read the next character
         .word   input_buffer
+        .global output_next
 output_next:                            # where to write the next character
         .word   output_buffer
 
@@ -33,6 +34,7 @@ receive_character:
         ret
 
 # stop: hand control to the debugger. This does not return.
+        .global stop
 stop:
         ebreak
         j       stop

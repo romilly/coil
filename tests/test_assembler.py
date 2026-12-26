@@ -15,7 +15,11 @@ from coil.adapters.program_builder import (
 from coil.adapters.qemu_runner import BOARD_FILES as QEMU_FILES
 from coil.adapters.qemu_runner import QemuRunner
 from coil.interpreter import Interpreter
-from tests.gnu_assembler import assemble_with_gnu, names_needed
+from tests.gnu_assembler import (
+    assemble_with_gnu,
+    names_needed,
+    names_shared_with_gnu,
+)
 from tests.shared_programs import PROGRAMS, UNREADABLE
 
 pytestmark = pytest.mark.skipif(
@@ -243,6 +247,10 @@ def check_whole_program(
         for position, name in enumerate(names_needed(program))
     }
     definitions = "".join(f".equ {name},{value}\n" for name, value in others.items())
+    shared = names_shared_with_gnu(program, ADDRESS, others)
     # Comparing lines makes a difference easier to find in the test's report.
     expected = assemble_with_gnu(program, ADDRESS, others).splitlines()
-    assert compiled_assembler(definitions + program).splitlines() == expected
+    lines = compiled_assembler(definitions + program).splitlines()
+    assert lines[: len(expected)] == expected
+    names = [f".equ {name},{value:#010x}" for name, value in shared.items()]
+    assert sorted(lines[len(expected) :]) == sorted(names)

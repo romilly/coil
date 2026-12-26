@@ -30,6 +30,7 @@ wait_for_character:
         ret
 
 # stop: end the emulation. This does not return.
+        .global stop
 stop:
         li      t0, TEST_DEVICE
         li      t1, POWER_OFF

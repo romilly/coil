@@ -1,6 +1,7 @@
 # The first code to run. It starts the compiled program, which ends by
 # jumping to print_last_value, or to stop if it is empty.
 
+        .global start
 start:
         la      sp, stack_top           # the stack grows down from here
         mv      s0, sp                  # local names are found from here
@@ -16,6 +17,7 @@ start:
 #
 # The printer is another COIL program, which runs after the first. The value to
 # print waits on the stack, where the garbage collector can find it.
+        .global print_last_value
 print_last_value:
         la      t0, current_program
         lw      t0, 0(t0)

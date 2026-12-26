@@ -2,6 +2,7 @@
 # the program in the same way as on any other board.
 
 # start_board: this is where a program begins on the Pico.
+        .global start_board
 start_board:
         call    set_up_clock
         call    connect_memory_pins

@@ -45,6 +45,7 @@ rest_done:
 
 # make_list: start with an empty list, and add the arguments from last to
 # first. The return address waits in a3, because the calls change ra.
+        .global make_list
 make_list:
         mv      a3, ra
         mv      a2, a0                  # how many arguments are left

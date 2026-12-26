@@ -34,13 +34,6 @@ RUNTIME_FILES = [
 PROCESSOR = ["-march=rv32imac", "-mabi=ilp32"]
 ASSEMBLE = ["riscv64-unknown-elf-as", *PROCESSOR]
 LINK = ["riscv64-unknown-elf-ld", "-m", "elf32lriscv"]
-# Let the program and the printer use every name in the runtime. The names that
-# the assembler makes for itself do not begin with a letter.
-SHARE_NAMES = [
-    "riscv64-unknown-elf-objcopy",
-    "--wildcard",
-    "--globalize-symbol=[a-zA-Z]*",
-]
 
 # Without this line, the runtime collects garbage every time it makes a cell.
 SKIP_COLLECTOR = "        bltu    s1, s3, make_cell_now\n"
@@ -70,7 +63,6 @@ class ProgramBuilder:
         runtime = assemble(
             runtime_source(board_files, always_collect), folder / "runtime.o"
         )
-        run_tool([*SHARE_NAMES, runtime])
         printer = compile_to_assembly(PRINTER.read_text())
         self.runtime = [runtime, assemble(HEADER + printer, folder / "printer.o")]
 

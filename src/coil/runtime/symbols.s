@@ -1,6 +1,7 @@
 # Symbols. The first word of a symbol's cell is a list of its characters.
 
 # make_symbol: make a symbol from the list of characters in a0.
+        .global make_symbol
 make_symbol:
         addi    sp, sp, -4
         sw      ra, 0(sp)

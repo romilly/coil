@@ -6,6 +6,7 @@
 
 # make_function: make a function from the list of captured values in a0 and
 # the code address in a1.
+        .global make_function
 make_function:
         addi    sp, sp, -4
         sw      ra, 0(sp)
@@ -21,6 +22,7 @@ make_function:
 # tail_call: the current function, which has a1 parameters, ends by calling
 # another one, with a0 arguments. Move the new function and its arguments up
 # the stack, over the current ones, then call it.
+        .global tail_call
 tail_call:
         lw      ra, 4(s0)               # return to the caller of this function
         slli    t0, a1, 2
@@ -44,6 +46,7 @@ tail_call_moved:
 
 # call_function: jump to the code of the function, which lies just above its
 # arguments on the stack. The function returns straight to our caller.
+        .global call_function
 call_function:
         slli    t0, a0, 2               # the size of the arguments
         add     t0, t0, sp
@@ -56,6 +59,7 @@ call_function:
 
 # check_call: a function that expects a1 arguments was given a0. Check that
 # those agree, and that the stack is not nearly full.
+        .global check_call
 check_call:
         bne     a0, a1, stop_with_error
         la      t0, stack_limit
