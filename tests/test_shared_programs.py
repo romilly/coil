@@ -122,6 +122,13 @@ def test_empty_program_prints_nothing() -> None:
         "(+ 1 2",
         ")",
         "missing 1",
+        "(quote a b)",
+        "(first '())",
+        "(first 5)",
+        "(rest 5)",
+        "(cons 1 2)",
+        "(concat '(1) 2)",
+        "(empty? 5)",
     ],
 )
 def test_faulty_program_prints_error(source: str) -> None:
@@ -345,3 +352,15 @@ def test_lists_are_equal_when_their_items_are(source: str, expected: str) -> Non
 )
 def test_function_equals_only_itself(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
+
+
+def test_recursive_function_measures_a_list() -> None:
+    source = """
+        (defn length [items]
+          (if (empty? items)
+            0
+            (+ 1 (length (rest items)))))
+
+        (length '(a b c))   ; 3
+    """
+    assert_that(Interpreter().run(source), equal_to("3"))
