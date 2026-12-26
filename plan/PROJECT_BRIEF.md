@@ -45,7 +45,7 @@ A cross-assembler on the PC turns assembly into machine code. Compiling on the P
 
 Special forms: `def`, `defn`, `fn`, `if`, `cond`, `let`, `quote` (and `'x`).
 
-Values: integers, symbols, lists, functions, `true`, `false`.
+Values: integers, symbols, lists, functions, `true`, `false`, `nil`.
 
 Starting primitives: `cons`, `first`, `rest`, `list`, `concat`, `empty?`, `seq?`, `symbol?`, `integer?`, `+`, `-`, `*`, `quot`, `rem`, `<`, `=`.
 
@@ -64,8 +64,9 @@ Rules:
 
 - `[...]` is read as an ordinary list. There is no vector type.
 - `cons` only adds to a list. There are no dotted pairs.
-- Only `false` counts as false. The empty list counts as true, as in Clojure.
-- There is no `nil`. `first` of an empty list is an error (Clojure returns `nil`).
+- Only `false` and `nil` count as false. The empty list counts as true, as in Clojure.
+- `first` of an empty list is `nil`, and so are an `if` without an else branch and a `cond` with no match. The list functions treat `nil` as an empty list, but `nil` is not equal to `()`.
+- The body of a `fn`, `defn` or `let` may hold several expressions. The value is that of the last one, or `nil` if there are none.
 - Every tail call is compiled as a jump, so there is no `recur`.
 - Global names are looked up when used, so functions can refer to later ones.
 - `=` compares lists by structure, as in Clojure.
@@ -91,12 +92,13 @@ Many test programs should also run in Clojure, which gives an independent check.
 - Use `seq?`, not `list?`. In Clojure, `(list? (cons 1 '(2)))` is false.
 - `(seq? '[a b])` is false in Clojure, where `[a b]` is a vector, but true in COIL. This affects running the compiler itself under Clojure.
 - `def` returns the value it defines. In Clojure it returns a var, which prints as something like `#'user/x`.
+- Clojure reports some mistakes, such as an unknown name, even in code that never runs. COIL reports a mistake only when it reaches it.
 
 ## The compiler
 
 - The result of every expression is left in `a0`.
 - Everything else goes on the stack. There is no register allocator or optimiser.
-- `false` is represented by zero, so a test is a single `beqz`.
+- `false` and `nil` differ in a single bit, so a test clears that bit and then needs only one `beqz`.
 - Generated code is a list of instructions, and each instruction is a list.
 - The reader and printer are written in the language, with text as lists of character codes.
 - `new-label` is a primitive counter. This is simpler than passing a counter through the compiler, and it is deterministic.
@@ -104,13 +106,15 @@ Many test programs should also run in Clojure, which gives an independent check.
 This sketch shows the intended style:
 
 ```clojure
-; The result of any expression is left in a0. False is zero.
+; The result of any expression is left in a0.
+; Clearing bit 3 turns nil into false, which is zero.
 (defn compile-if [expr env]
   (let [else-label (new-label)
         end-label  (new-label)]
     (concat
       (compile (if-test expr) env)
-      (list (list 'beqz 'a0 else-label))
+      (list (list 'andi 't0 'a0 -9)
+            (list 'beqz 't0 else-label))
       (compile (if-then expr) env)
       (list (list 'j end-label)
             (list 'label else-label))
@@ -121,7 +125,7 @@ This sketch shows the intended style:
 ## The runtime
 
 - Values are tagged in their low bits. An integer has low bit 1, leaving 31 bits for the number. Lists, symbols and functions use the other low-bit patterns.
-- `false` is the word 0. The integer 0 is stored as 1, so it still counts as true.
+- `false` is the word 0 and `nil` is the word 8. The integer 0 is stored as 1, so it still counts as true.
 - Every heap object is a cell of two 32-bit words (8 bytes), so the collector needs no size headers. A closure is a cell holding a code address and a list of captured values.
 - Use a simple copying collector. It halves the usable heap but is easy to explain.
 - Everything on the stack must be recognisable to the collector. One simple rule is to treat a word as a pointer only if it is tagged as one and lies inside the heap. This also skips return addresses and the code addresses in closures, provided code is kept outside the heap. Remember this at milestone 7, when the Pico compiles code itself.
