@@ -49,6 +49,10 @@ class Interpreter:
                     return Function(names, body, local_names)
                 case [Symbol("if"), test, when_true, when_false]:
                     expression = self.choose(test, when_true, when_false, local_names)
+                case [Symbol("if"), test, when_true]:
+                    expression = (Symbol("if"), test, when_true, None)
+                case [Symbol("cond")]:
+                    return None
                 case [Symbol("cond"), test, result, *others]:
                     otherwise = (Symbol("cond"), *others)
                     expression = (Symbol("if"), test, result, otherwise)

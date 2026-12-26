@@ -118,10 +118,13 @@ def test_empty_program_prints_nothing() -> None:
         "(-)",
         "(quot 1 0)",
         "(rem 1 0)",
-        "(cond false 1)",
         "(+ 1 2",
         ")",
         "missing 1",
+        "(if true)",
+        "(cond false)",
+        "(nil)",
+        "(+ nil 1)",
         "(quote a b)",
         "(first '())",
         "(first 5)",
@@ -389,4 +392,17 @@ def test_nil_is_a_value_of_its_own(source: str, expected: str) -> None:
     ],
 )
 def test_nil_counts_as_false(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(if false 1)", "nil"),
+        ("(if true 1)", "1"),
+        ("(cond)", "nil"),
+        ("(cond false 1)", "nil"),
+    ],
+)
+def test_choice_without_a_match_is_nil(source: str, expected: str) -> None:
     assert_that(Interpreter().run(source), equal_to(expected))
