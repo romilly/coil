@@ -129,8 +129,13 @@ def runtime_text(runner: PicoRunner, assembly_of: dict[str, Future[str]]) -> str
     compiler = assembly_of[COMPILER.read_text()].result()
     assembler = assembly_of[ASSEMBLER.read_text()].result()
     printer = runner.run_assembly(compiler, PRINTER.read_text())
+    return runner.run_assembly(assembler, runtime_input(printer))
+
+
+def runtime_input(printer: str) -> str:
+    """What the assembler needs to read, to make a runtime with this printer."""
     source = join_printer(runtime_source(BOARD_FILES), printer)
-    return runner.run_assembly(assembler, f"{RUNTIME_ADDRESS}\n{source}")
+    return f"{RUNTIME_ADDRESS}\n{source}"
 
 
 @pytest.fixture(scope="module")
@@ -164,3 +169,24 @@ def test_program_runs_on_the_runtime_that_the_pico_assembled(
     machine_code = build_on_pico(source, runner, assembly_of, coil_runtime)
     output = runner.run_machine_code(machine_code, input_text, coil_runtime)
     assert_that(output, equal_to(expected))
+
+
+def test_runtime_that_the_pico_assembled_builds_itself_identically(
+    runner: PicoRunner,
+    assembly_of: dict[str, Future[str]],
+    runtime_text: str,
+    coil_runtime: Runtime,
+) -> None:
+    # Copies built by the PC only turn the compiler and the assembler into COIL's
+    # own machine code. That code then does the work, on the new runtime.
+    def run_tool_on_pico(tool: Path, input_text: str) -> str:
+        assembly = assembly_of[tool.read_text()].result()
+        assembler = assembly_of[ASSEMBLER.read_text()].result()
+        machine_code = runner.run_assembly(
+            assembler, runner.assembler_input(assembly, coil_runtime)
+        )
+        return runner.run_machine_code(machine_code, input_text, coil_runtime)
+
+    printer = run_tool_on_pico(COMPILER, PRINTER.read_text())
+    second_runtime = run_tool_on_pico(ASSEMBLER, runtime_input(printer))
+    assert second_runtime.splitlines() == runtime_text.splitlines()
