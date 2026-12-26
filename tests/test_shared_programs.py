@@ -115,7 +115,7 @@ def test_empty_program_prints_nothing() -> None:
         "missing",
         "(1 2)",
         "((fn [x] x))",
-        "(+ 1)",
+        "(-)",
         "(quot 1 0)",
         "(rem 1 0)",
         "(cond false 1)",
@@ -134,3 +134,20 @@ def test_integer_too_large_for_31_bits_is_an_error() -> None:
 
 def test_arithmetic_on_true_is_an_error() -> None:
     assert_that(Interpreter().run("(+ true 1)"), equal_to("error"))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("(+)", "0"),
+        ("(+ 5)", "5"),
+        ("(+ 1 2 3)", "6"),
+        ("(- 5)", "-5"),
+        ("(- 10 2 3)", "5"),
+        ("(*)", "1"),
+        ("(* 5)", "5"),
+        ("(* 2 3 4)", "24"),
+    ],
+)
+def test_arithmetic_takes_any_number_of_arguments(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

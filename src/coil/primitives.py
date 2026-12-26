@@ -1,21 +1,23 @@
 """The functions that the runtime provides."""
 
 from collections.abc import Callable
+from math import prod
 
 from coil.integers import wrap
 from coil.values import Names, Primitive, Value
 
 
-def add(left: int, right: int) -> int:
-    return wrap(left + right)
+def add(*numbers: int) -> int:
+    return wrap(sum(numbers))
 
 
-def subtract(left: int, right: int) -> int:
-    return wrap(left - right)
+def subtract(first: int, *others: int) -> int:
+    """Subtract the others from the first, or negate a number on its own."""
+    return wrap(first - sum(others)) if others else wrap(-first)
 
 
-def multiply(left: int, right: int) -> int:
-    return wrap(left * right)
+def multiply(*numbers: int) -> int:
+    return wrap(prod(numbers))
 
 
 def quotient(left: int, right: int) -> int:
@@ -38,14 +40,14 @@ def equal(left: Value, right: Value) -> bool:
     return type(left) is type(right) and left == right
 
 
-def on_integers(operation: Callable[[int, int], Value]) -> Primitive:
-    """Make a primitive that refuses anything but two integers."""
+def on_integers(operation: Callable[..., Value]) -> Primitive:
+    """Make a primitive that refuses anything but integers."""
 
-    def checked_operation(left: Value, right: Value) -> Value:
+    def checked_operation(*values: Value) -> Value:
         # Python would accept true and false, because it counts them as integers.
-        if type(left) is not int or type(right) is not int:
-            raise ValueError(f"Not integers: {left} and {right}")
-        return operation(left, right)
+        if any(type(value) is not int for value in values):
+            raise ValueError(f"Not all integers: {values}")
+        return operation(*values)
 
     return Primitive(checked_operation)
 
