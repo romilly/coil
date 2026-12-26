@@ -1,9 +1,13 @@
 """The COIL interpreter, which doubles as the executable specification."""
 
+import sys
+
 from coil.primitives import PRIMITIVES
 from coil.reader import Expression, Symbol, read_program
 from coil.values import Function, Names, Primitive, Value, to_text
 
+# COIL calls that are not tail calls use Python's stack. The usual limit is 1000.
+sys.setrecursionlimit(100_000)
 
 
 class Interpreter:

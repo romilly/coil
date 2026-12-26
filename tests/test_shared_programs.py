@@ -66,3 +66,7 @@ def test_tail_calls_do_not_use_up_the_stack() -> None:
 
 def test_zero_is_not_equal_to_false() -> None:
     assert_that(Interpreter().run("(= 0 false)"), equal_to("false"))
+
+
+def test_deep_recursion_is_allowed() -> None:
+    assert_that(Interpreter().run("(defn sum [n] (if (= n 0) 0 (+ n (sum (+ n -1))))) (sum 1000)"), equal_to("500500"))
