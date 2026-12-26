@@ -2,7 +2,7 @@ import shutil
 from collections.abc import Callable
 
 import pytest
-from hamcrest import assert_that, equal_to
+from hamcrest import assert_that, empty, equal_to
 
 from coil.adapters.pico_runner import BOARD_FILES as PICO_FILES
 from coil.adapters.program_builder import (
@@ -11,6 +11,7 @@ from coil.adapters.program_builder import (
     HEADER,
     compile_to_assembly,
     runtime_source,
+    runtime_with_printer,
 )
 from coil.adapters.qemu_runner import BOARD_FILES as QEMU_FILES
 from coil.adapters.qemu_runner import QemuRunner
@@ -239,9 +240,8 @@ def test_whole_runtime_has_the_right_code(
 
 
 def test_pico_runtime_has_its_own_memory_layout() -> None:
-    # Only the places of the printer and the program are left to the linker.
-    needed = names_needed(runtime_source(PICO_FILES))
-    assert_that(needed, equal_to(["printer_header", "program_header"]))
+    # Nothing is left to the linker, because COIL does not have one.
+    assert_that(names_needed(runtime_with_printer(PICO_FILES)), empty())
 
 
 def check_whole_program(

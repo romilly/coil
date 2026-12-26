@@ -60,20 +60,18 @@ class ProgramBuilder:
         self.layout = layout
         self.runtime_folder = TemporaryDirectory()
         folder = Path(self.runtime_folder.name)
-        runtime = assemble(
-            runtime_source(board_files, always_collect), folder / "runtime.o"
+        self.runtime = assemble(
+            runtime_with_printer(board_files, always_collect), folder / "runtime.o"
         )
-        printer = compile_to_assembly(PRINTER.read_text())
-        self.runtime = [runtime, assemble(HEADER + printer, folder / "printer.o")]
 
     def build(self, assembly: str, folder: Path) -> Path:
         """Assemble the program and link it with the runtime."""
         program = assemble(HEADER + assembly, folder / "program.o")
-        return self.link([*self.runtime, program], folder)
+        return self.link([self.runtime, program], folder)
 
     def build_runtime(self) -> Path:
         """Link the runtime on its own, for programs that COIL's assembler builds."""
-        return self.link(self.runtime, Path(self.runtime_folder.name))
+        return self.link([self.runtime], Path(self.runtime_folder.name))
 
     def link(self, objects: list[str], folder: Path) -> Path:
         linked = folder / "program.elf"
@@ -90,6 +88,20 @@ def runtime_source(board_files: list[str], always_collect: bool = False) -> str:
     if SKIP_COLLECTOR not in source:
         raise ValueError("The line that skips the garbage collector has changed")
     return source.replace(SKIP_COLLECTOR, "")
+
+
+def runtime_with_printer(board_files: list[str], always_collect: bool = False) -> str:
+    """Put the printer after the runtime, and mark where a program will go.
+
+    The printer's labels may have the same names as those in a program, such as L1.
+    That does no harm, because they are not marked .global.
+    """
+    printer = HEADER + compile_to_assembly(PRINTER.read_text())
+    return (
+        f"{runtime_source(board_files, always_collect)}\n"
+        f".balign 4\nprinter_header:\n{printer}"
+        ".global program_header\nprogram_header:\n"
+    )
 
 
 def compile_to_assembly(source: str) -> str:

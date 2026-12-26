@@ -11,15 +11,8 @@ SECTIONS
 {
     /* RAM begins here, and QEMU starts running at its first word. */
     . = 0x80000000;
-    .runtime : { *runtime.o(.text) }
-
-    /* The Pico cannot load a word unless its address is a multiple of 4. */
-    . = ALIGN(4);
-    printer_header = .;
-    .printer : { *printer.o(.text .data) }
-
-    . = ALIGN(4);
-    program_header = .;
+    /* The runtime ends with the printer, then the label program_header. */
+    .runtime : { *runtime.o(.text .data) }
     .program : { *program.o(.text .data) }
 
     . = ALIGN(16);
