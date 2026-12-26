@@ -15,6 +15,10 @@ def subtract(left: int, right: int) -> int:
     return wrap(left - right)
 
 
+def multiply(left: int, right: int) -> int:
+    return wrap(left * right)
+
+
 def equal(left: Value, right: Value) -> bool:
     # Python treats True as 1 and False as 0, so compare the types as well.
     return type(left) is type(right) and left == right
@@ -28,5 +32,6 @@ def wrap(number: int) -> int:
 PRIMITIVES: Names = {
     "+": Primitive(add),
     "-": Primitive(subtract),
+    "*": Primitive(multiply),
     "=": Primitive(equal),
 }

@@ -78,3 +78,7 @@ def test_function_prints_without_its_details() -> None:
 
 def test_subtraction() -> None:
     assert_that(Interpreter().run("(- 2 5)"), equal_to("-3"))
+
+
+def test_multiplication_wraps() -> None:
+    assert_that(Interpreter().run("(* 1073741823 2)"), equal_to("-2"))
