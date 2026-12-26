@@ -182,3 +182,14 @@ def test_comments_are_ignored(source: str, expected: str) -> None:
 
 def test_commas_count_as_spaces() -> None:
     assert_that(Interpreter().run("(+ 1,2)"), equal_to("3"))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("1_000", "error"),
+        ("010", "error"),
+    ],
+)
+def test_malformed_integer_is_an_error(source: str, expected: str) -> None:
+    assert_that(Interpreter().run(source), equal_to(expected))

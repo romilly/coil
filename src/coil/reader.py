@@ -9,6 +9,9 @@ from coil.integers import check_range
 CLOSING_BRACKETS = {"(": ")", "[": "]"}
 
 COMMENT = re.compile(r";.*")
+STARTS_LIKE_INTEGER = re.compile(r"[+-]?[0-9]")
+# In Clojure a leading zero means octal, which COIL leaves out.
+INTEGER = re.compile(r"[+-]?(0|[1-9][0-9]*)")
 
 
 @dataclass(frozen=True)
@@ -55,8 +58,12 @@ def read_atom(token: str) -> Expression:
         return True
     if token == "false":
         return False
-    try:
-        number = int(token)
-    except ValueError:
-        return Symbol(token)
-    return check_range(number)
+    if STARTS_LIKE_INTEGER.match(token):
+        return read_integer(token)
+    return Symbol(token)
+
+
+def read_integer(token: str) -> int:
+    if INTEGER.fullmatch(token):
+        return check_range(int(token))
+    raise ValueError(f"Malformed integer: {token}")
